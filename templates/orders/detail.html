@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Order {{ order.order_number }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/orders.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="order-detail-page">
+  <header class="order-detail-header mb-4">
+    <div class="min-w-0">
+      <a class="small text-decoration-none d-inline-flex align-items-center gap-1 mb-2" href="{% url 'order-list' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" aria-hidden="true">
+          <path d="M15 18 9 12l6-6"></path>
+        </svg>
+        Back to Orders
+      </a>
+      <div class="order-detail-id">
+        <h1 class="page-title mb-1">{{ order.order_number }}</h1>
+        <button type="button" class="btn btn-sm btn-icon btn-copy" data-copy-order-id="{{ order.order_number }}" aria-label="Copy {{ order.order_number }}" title="Copy {{ order.order_number }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="text-muted small mb-0">Placed {{ order.placed_at|date:"M j, Y, g:i a" }}</p>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span id="orderStatusChip" class="badge order-status-badge" data-status="{{ order.status }}">{% if order.status == "PAID" or order.status == "PROCESSING" %}Confirmed{% else %}{{ order.get_status_display }}{% endif %}</span>
+      {% if order.status == "PENDING" or order.status == "PAID" %}
+        <button id="cancelOrderTrigger" type="button" class="btn btn-sm btn-outline-danger" data-order-id="{{ order.id }}">Cancel order</button>
+      {% endif %}
+    </div>
+  </header>
+
+  <section class="order-info-grid mb-4" aria-label="Order information">
+    <article class="app-card p-3 order-info-card">
+      <h2 class="h6 mb-3">Contact</h2>
+      <dl class="order-info-list mb-0">
+        <div>
+          <dt>Name</dt>
+          <dd class="text-break">{{ order.full_name }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd class="text-break">{{ order.email_snapshot }}</dd>
+        </div>
+      </dl>
+    </article>
+
+    <article class="app-card p-3 order-info-card">
+      <h2 class="h6 mb-3">Address</h2>
+      <address class="order-address mb-0">
+        <span class="d-block">{{ order.shipping_address }}</span>
+        <span class="d-block">{{ order.city }}{% if order.region %}, {{ order.region }}{% endif %} {{ order.postal_code }}</span>
+        <span class="d-block">{{ order.country }}</span>
+      </address>
+    </article>
+
+    <article class="app-card p-3 order-info-card">
+      <h2 class="h6 mb-3">Payment</h2>
+      {% if order.payment %}
+        <dl class="order-info-list mb-0">
+          <div>
+            <dt>Method</dt>
+            <dd>{{ order.payment.get_method_display }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>{{ order.payment.get_status_display }}</dd>
+          </div>
+          <div>
+            <dt>Amount</dt>
+            <dd class="fw-semibold" data-currency="{{ order.payment.amount }}">{{ order.payment.amount }}</dd>
+          </div>
+          <div>
+            <dt>Reference</dt>
+            <dd class="text-break">{{ order.payment.provider_reference }}</dd>
+          </div>
+          {% if order.payment.paid_at %}
+            <div>
+              <dt>Paid at</dt>
+              <dd>{{ order.payment.paid_at|date:"M j, Y, g:i a" }}</dd>
+            </div>
+          {% endif %}
+        </dl>
+      {% else %}
+        <p class="text-muted small mb-0">No payment record.</p>
+      {% endif %}
+    </article>
+  </section>
+
+  <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h4 mb-0">Vendor orders</h2>
+    <span class="text-muted small">{{ order.vendor_orders.all|length }} vendor{% if order.vendor_orders.all|length != 1 %}s{% endif %}</span>
+  </div>
+
+  <div class="vendor-orders-stack">
+    {% for vendor_order in order.vendor_orders.all %}
+      <section class="app-card vendor-order-card p-3 p-sm-4 mb-3" data-vendor-order-card data-vendor-status="{{ vendor_order.status }}">
+        <div class="vendor-order-head">
+          <div class="min-w-0">
+            <h3 class="h5 mb-1 text-break">{{ vendor_order.vendor.company_name }}</h3>
+            <p class="text-muted small mb-0">Vendor suborder #{{ vendor_order.id }}</p>
+          </div>
+          <span class="badge order-status-badge" data-vendor-status-chip="{{ vendor_order.id }}" data-status="{{ vendor_order.status }}">{% if vendor_order.status == "PAID" or vendor_order.status == "PROCESSING" %}Confirmed{% else %}{{ vendor_order.get_status_display }}{% endif %}</span>
+        </div>
+
+        <div class="vendor-tracker mt-3" data-vendor-tracker data-vendor-tracker-id="{{ vendor_order.id }}" data-vendor-status="{{ vendor_order.status }}" aria-label="Vendor order progress">
+          <div class="tracker-step" data-tracker-stage="PENDING">
+            <span class="tracker-dot" aria-hidden="true">1</span>
+            <span class="tracker-label">Pending</span>
+          </div>
+          <div class="tracker-step" data-tracker-stage="CONFIRMED">
+            <span class="tracker-dot" aria-hidden="true">2</span>
+            <span class="tracker-label">Confirmed</span>
+          </div>
+          <div class="tracker-step" data-tracker-stage="SHIPPED">
+            <span class="tracker-dot" aria-hidden="true">3</span>
+            <span class="tracker-label">Shipped</span>
+          </div>
+          <div class="tracker-step" data-tracker-stage="DELIVERED">
+            <span class="tracker-dot" aria-hidden="true">4</span>
+            <span class="tracker-label">Delivered</span>
+          </div>
+        </div>
+
+        <div class="order-items-scroll mt-3">
+          <table class="table order-items-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col" class="text-end">Unit price</th>
+                <th scope="col" class="text-center">Qty</th>
+                <th scope="col" class="text-end">Line total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in vendor_order.items.all %}
+                <tr data-order-item data-unit-price="{{ item.unit_price_snapshot }}" data-quantity="{{ item.quantity }}">
+                  <td>
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                      <div class="order-item-thumb">
+                        {% if item.product.image_url %}
+                          <img src="{{ item.product.image_url }}" alt="" loading="lazy">
+                        {% else %}
+                          <svg viewBox="0 0 64 64" role="img" aria-label="No image available" preserveAspectRatio="xMidYMid slice">
+                            <rect width="64" height="64" fill="#eef1f5"></rect>
+                            <path d="M12 50 27 32l10 11 7-7 10 14z" fill="#cdd5df"></path>
+                            <circle cx="24" cy="20" r="7" fill="#dbe2ea"></circle>
+                          </svg>
+                        {% endif %}
+                      </div>
+                      <span class="fw-semibold text-break">{{ item.product_name_snapshot }}</span>
+                    </div>
+                  </td>
+                  <td class="text-end text-nowrap" data-currency="{{ item.unit_price_snapshot }}">{{ item.unit_price_snapshot }}</td>
+                  <td class="text-center">{{ item.quantity }}</td>
+                  <td class="text-end text-nowrap fw-semibold" data-line-total data-currency="{{ item.unit_price_snapshot }}">{{ item.unit_price_snapshot }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="vendor-order-summary">
+          <span class="text-muted small">Items: <span data-vendor-item-count>0</span></span>
+          <span class="d-flex align-items-baseline gap-2">
+            <span class="text-muted small">Vendor subtotal</span>
+            <strong class="price-text" data-vendor-subtotal data-currency="0">0</strong>
+          </span>
+        </div>
+      </section>
+    {% empty %}
+      <div class="app-card p-4 text-center text-muted">No vendor orders found.</div>
+    {% endfor %}
+  </div>
+
+  <section class="app-card p-3 p-sm-4 order-summary-card" aria-label="Order summary">
+    <h2 class="h5 mb-3">Order summary</h2>
+    <div class="order-totals-grid">
+      <div>
+        <span class="d-block text-muted small">Item count</span>
+        <strong id="orderItemCount">0</strong>
+      </div>
+      <div>
+        <span class="d-block text-muted small">Subtotal</span>
+        <strong id="orderSubtotal" data-currency="0">0</strong>
+      </div>
+      <div>
+        <span class="d-block text-muted small">Grand total</span>
+        <strong id="orderGrandTotal" class="price-text fs-4" data-currency="0">0</strong>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% if order.status == "PENDING" or order.status == "PAID" %}
+  <div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="cancelOrderModalLabel">Cancel this order?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">This will cancel the order and its vendor suborders. This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep order</button>
+          <button id="confirmCancelOrder" type="button" class="btn btn-danger" data-order-id="{{ order.id }}">Cancel order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/order-detail.js' %}"></script>
+{% endblock %}

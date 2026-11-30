@@ -1,0 +1,6 @@
+exclude = [".venv", "**/migrations/**", "staticfiles"]
+
+line-length = 100
+
+[lint]
+ignore = ["RUF012", "F403", "F405"]

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Marketplace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/catalog.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="d-none">{% csrf_token %}</div>
+{{ initial_products|json_script:"catalogInitialProducts" }}
+
+<section class="catalog-header mb-3">
+  <div>
+    <h1 class="page-title">Marketplace</h1>
+    <p class="caption">Approved vendors, live stock, fast B2B ordering.</p>
+  </div>
+</section>
+
+<button class="btn btn-outline-secondary w-100 d-lg-none mb-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#catalogFilterOffcanvas" aria-controls="catalogFilterOffcanvas" aria-expanded="false">
+  Filters
+</button>
+
+<div class="catalog-filters offcanvas offcanvas-start mb-3" id="catalogFilterOffcanvas" tabindex="-1" aria-labelledby="catalogFilterTitle">
+  <div class="offcanvas-header d-lg-none">
+    <h2 class="offcanvas-title h6" id="catalogFilterTitle">Filters</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close filters"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form id="catalogFilters" data-catalog-filter>
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-6 col-lg-3">
+          <label class="form-label small" for="catalogSearch">Search</label>
+          <input class="form-control" id="catalogSearch" name="q" type="search" placeholder="Product or keyword">
+        </div>
+        <div class="col-12 col-md-6 col-lg-2">
+          <label class="form-label small" for="catalogCategory">Category</label>
+          <select class="form-select" id="catalogCategory" name="category">
+            <option value="">All</option>
+            {% for category in categories %}
+              <option value="{{ category.slug }}">{{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg-2">
+          <label class="form-label small" for="catalogMinPrice">Min price</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input class="form-control" id="catalogMinPrice" name="min_price" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-2">
+          <label class="form-label small" for="catalogMaxPrice">Max price</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input class="form-control" id="catalogMaxPrice" name="max_price" type="number" min="0" step="0.01" inputmode="decimal">
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-1">
+          <label class="form-label small" for="catalogRating">Rating</label>
+          <select class="form-select" id="catalogRating" name="rating">
+            <option value="">Any</option>
+            <option value="3">3★ &amp; up</option>
+            <option value="4">4★ &amp; up</option>
+            <option value="4.5">4.5★ &amp; up</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-6 col-lg-2 catalog-sort-col">
+          <label class="form-label small" for="catalogSort">Sort</label>
+          <div class="d-flex gap-2">
+            <select class="form-select flex-grow-1" id="catalogSort" name="sort">
+              <option value="relevance">Relevance</option>
+              <option value="price_asc">Price low to high</option>
+              <option value="price_desc">Price high to low</option>
+              <option value="rating">Top rated</option>
+              <option value="newest">Newest</option>
+            </select>
+            <button class="btn btn-outline-secondary flex-shrink-0" type="reset" title="Reset filters" aria-label="Reset filters">
+              <span aria-hidden="true">↺</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="priceError" class="text-danger small mt-2 d-none" role="alert">Minimum price must be less than or equal to maximum price.</div>
+    </form>
+  </div>
+</div>
+
+<div class="catalog-toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div id="activeFilters" class="d-flex flex-wrap gap-2" aria-label="Active filters"></div>
+  <div id="catalogStatus" class="caption text-md-end ms-auto" aria-live="polite">Showing {{ initial_products|length }} of {{ initial_total }} products</div>
+</div>
+
+<div id="productGrid" class="catalog-grid row g-3">
+  {% for product in initial_products %}
+    {% include "includes/catalog_product_card.html" with product=product %}
+  {% endfor %}
+</div>
+
+<div id="catalogEmpty" class="app-card p-5 text-center{% if initial_products %} d-none{% endif %}">
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <circle cx="11" cy="11" r="7"></circle>
+    <path d="m20 20-4-4M8.5 11h5"></path>
+  </svg>
+  <h2 class="h5 mt-3">No products match your filters</h2>
+  <p class="text-muted">Try removing a filter or widening your price range.</p>
+  <button id="clearFilters" class="btn btn-primary" type="button">Clear filters</button>
+</div>
+
+<div id="catalogError" class="app-card p-5 text-center d-none">
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <path d="M12 8v5M12 17h.01"></path>
+    <circle cx="12" cy="12" r="9"></circle>
+  </svg>
+  <h2 class="h5 mt-3">We couldn’t load products</h2>
+  <p class="text-muted">Check your connection and try again.</p>
+  <button id="retryFilters" class="btn btn-outline-primary" type="button">Retry</button>
+</div>
+
+<div id="loadMoreWrap" class="d-flex justify-content-center mt-4 d-none">
+  <button id="loadMore" class="btn btn-outline-primary" type="button">Load more</button>
+</div>
+
+<template id="productCardTemplate">
+  {% include "includes/catalog_product_card.html" %}
+</template>
+
+<template id="skeletonCardTemplate">
+  <div class="col product-column h-100">
+    <div class="skeleton-card h-100" aria-hidden="true"></div>
+  </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/catalog.js' %}"></script>
+{% endblock %}

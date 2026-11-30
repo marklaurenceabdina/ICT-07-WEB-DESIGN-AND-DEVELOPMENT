@@ -1,0 +1,65 @@
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.catalog-grid,
+.catalog-filters,
+.catalog-toolbar {
+  min-width: 0;
+}
+
+.catalog-filters.offcanvas {
+  --bs-offcanvas-width: min(92vw, 25rem);
+}
+
+.catalog-filters .offcanvas-body {
+  padding: 0;
+}
+
+@media (max-width: 991.98px) {
+  .catalog-filters.offcanvas {
+    position: fixed;
+  }
+
+  .catalog-filters .row > * {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 992px) {
+  .catalog-filters.offcanvas,
+  .catalog-filters.offcanvas.show,
+  .catalog-filters.offcanvas.showing,
+  .catalog-filters.offcanvas.hiding {
+    position: static;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0 0 1rem;
+    padding: 1rem;
+    overflow: visible;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1;
+    z-index: auto;
+  }
+
+  .catalog-filters .offcanvas-header {
+    display: none;
+  }
+
+  .catalog-filters .offcanvas-body {
+    flex: 1 1 auto;
+    padding: 0;
+  }
+
+  .offcanvas-backdrop {
+    display: none !important;
+  }
+}

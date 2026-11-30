@@ -1,0 +1,56 @@
+:root {
+  --brand-primary: #1f4e79;
+  --brand-accent: #2f9e44;
+  --brand-muted: #6c757d;
+  --surface: #ffffff;
+  --surface-alt: #f5f7fa;
+  --border-soft: #dce3ea;
+  --shadow-soft: 0 0.5rem 1.5rem rgba(31, 78, 121, 0.12);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--surface-alt);
+  color: #212529;
+}
+
+.app-navbar {
+  background: var(--brand-primary);
+  box-shadow: var(--shadow-soft);
+}
+
+.app-footer {
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+.app-card {
+  border: 1px solid var(--border-soft);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.app-hero {
+  background: linear-gradient(135deg, var(--brand-primary), #163a5a);
+  color: #ffffff;
+  border-radius: 1.25rem;
+}
+
+.price-text {
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.stock-low {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.stock-ok {
+  color: var(--brand-accent);
+  font-weight: 700;
+}
+
+.table-responsive {
+  min-height: 8rem;
+}

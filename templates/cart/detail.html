@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Your cart · ICT07 Marketplace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/cart.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-4 cart-page">
+  <header class="cart-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div class="min-w-0">
+      <h1 class="page-title mb-1">Your cart</h1>
+      <p class="text-muted mb-0"><span id="cartHeaderCount" data-cart-count>{{ cart.count }}</span> items in your cart</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'catalog' %}">Continue shopping</a>
+  </header>
+
+  <div id="cartEmpty" class="app-card p-4 p-sm-5 text-center{% if cart.items %} d-none{% endif %}">
+    <svg class="cart-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" role="img" aria-label="Empty cart">
+      <path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 2-1.6L21 8H6"></path>
+      <circle cx="10" cy="20" r="1.4"></circle>
+      <circle cx="18" cy="20" r="1.4"></circle>
+    </svg>
+    <h2 class="h5 mb-2">Your cart is empty</h2>
+    <p class="text-muted mb-3">Browse the catalog to add products from your vendors.</p>
+    <a class="btn btn-primary" href="{% url 'catalog' %}">Browse catalog</a>
+  </div>
+
+  <div id="cartContent" class="row g-4 align-items-start{% if not cart.items %} d-none{% endif %}">
+    <div class="col-lg-8">
+      {% for group in cart.vendor_groups %}
+      <section class="app-card cart-vendor-card mb-3" data-vendor-group data-vendor="{{ group.vendor }}">
+        <header class="cart-vendor-header d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+          <h2 class="h6 mb-0 text-truncate">{{ group.vendor }}</h2>
+          <span class="text-muted small text-nowrap">Subtotal
+            <span class="fw-semibold" data-vendor-subtotal="{{ group.vendor }}" data-currency="{{ group.subtotal }}">{{ group.subtotal }}</span>
+          </span>
+        </header>
+        <div class="cart-items">
+          {% for item in group.items %}
+          <article class="cart-item" data-cart-row="{{ item.id }}" data-item-id="{{ item.id }}" data-product-id="{{ item.product_id }}" data-vendor="{{ item.vendor }}" data-unavailable="{% if item.unavailable %}true{% else %}false{% endif %}">
+            <div class="cart-thumb">
+              {% if item.image_url %}
+                <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
+              {% else %}
+                <svg viewBox="0 0 96 96" role="img" aria-label="Product image unavailable" preserveAspectRatio="xMidYMid slice">
+                  <rect width="96" height="96" fill="#eef1f5"></rect>
+                  <path d="M14 74 38 44l16 18 11-11 17 23z" fill="#cdd5df"></path>
+                  <circle cx="36" cy="28" r="8" fill="#dbe2ea"></circle>
+                </svg>
+              {% endif %}
+            </div>
+            <div class="cart-item-main min-w-0">
+              <a class="cart-item-name fw-semibold text-decoration-none" href="{% url 'catalog' %}?q={{ item.name|urlencode }}" data-item-name>{{ item.name }}</a>
+              <div class="text-muted small mt-1">{{ item.vendor }}</div>
+              <div class="cart-badges d-flex flex-wrap gap-1 mt-2" data-item-badges>
+                {% if item.price_changed %}
+                  <span class="badge rounded-pill text-bg-warning cart-badge" data-badge="price-changed">Price changed</span>
+                {% endif %}
+                {% if item.unavailable %}
+                  <span class="badge rounded-pill text-bg-danger cart-badge" data-badge="unavailable">Unavailable</span>
+                {% elif item.stock_shortage %}
+                  <span class="badge rounded-pill text-bg-warning cart-badge" data-badge="stock-shortage">Only {{ item.stock }} available</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="cart-item-controls">
+              <div class="cart-unit">
+                <span class="d-block text-muted caption">Unit price</span>
+                <span data-unit-price data-currency="{{ item.current_price }}">{{ item.current_price }}</span>
+              </div>
+              <div class="cart-qty">
+                <span class="d-block text-muted caption">Quantity</span>
+                <div class="input-group qty-stepper" role="group" aria-label="Quantity selector">
+                  <button class="btn qty-btn" type="button" data-qty-action="decrement" aria-label="Decrease quantity" aria-disabled="{% if item.quantity <= 1 %}true{% else %}false{% endif %}"{% if item.quantity <= 1 %} disabled{% endif %}>−</button>
+                  <input class="form-control stepper-input" type="number" min="1" max="{% if item.stock > item.quantity %}{{ item.stock }}{% else %}{{ item.quantity }}{% endif %}" step="1" inputmode="numeric" name="quantity" value="{{ item.quantity }}" data-qty-input data-quantity-input="{{ item.id }}" data-server-value="{{ item.quantity }}" data-stock="{{ item.stock }}" aria-label="Quantity"{% if item.unavailable %} disabled{% endif %}>
+                  <button class="btn qty-btn" type="button" data-qty-action="increment" aria-label="Increase quantity" aria-disabled="{% if item.quantity < item.stock %}false{% else %}true{% endif %}"{% if item.quantity >= item.stock or item.stock < 1 %} disabled{% endif %}>+</button>
+                </div>
+                <span class="spinner-border spinner-border-sm ms-2 d-none" data-item-spinner aria-hidden="true"></span>
+              </div>
+              <div class="cart-line">
+                <span class="d-block text-muted caption">Line total</span>
+                <span class="fw-semibold text-nowrap" data-line-total-id="{{ item.id }}" data-currency="{{ item.line_total }}">{{ item.line_total }}</span>
+              </div>
+              <button class="btn btn-sm btn-outline-danger cart-remove-button" type="button" data-remove-item="{{ item.id }}">Remove</button>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-4 order-first order-lg-last">
+      <aside class="app-card cart-summary p-3 p-sm-4" aria-labelledby="cartSummaryTitle">
+        <h2 class="h5 mb-3" id="cartSummaryTitle">Order summary</h2>
+        <dl class="cart-summary-lines mb-3">
+          <div class="d-flex justify-content-between gap-3">
+            <dt class="text-muted">Subtotal</dt>
+            <dd class="mb-0 text-nowrap" id="cartSummarySubtotal" data-currency="{{ cart.subtotal }}">{{ cart.subtotal }}</dd>
+          </div>
+          <div class="d-flex justify-content-between gap-3" data-summary-line="shipping" hidden>
+            <dt class="text-muted">Shipping</dt>
+            <dd class="mb-0 text-nowrap" data-summary-value="shipping"></dd>
+          </div>
+          <div class="d-flex justify-content-between gap-3" data-summary-line="tax" hidden>
+            <dt class="text-muted">Tax</dt>
+            <dd class="mb-0 text-nowrap" data-summary-value="tax"></dd>
+          </div>
+        </dl>
+        <div class="d-flex justify-content-between align-items-center gap-2 border-top pt-3 mb-3">
+          <span class="fw-semibold">Grand total</span>
+          <span class="h4 mb-0 text-nowrap" id="cartSummaryTotal" data-currency="{{ cart.grand_total }}">{{ cart.grand_total }}</span>
+        </div>
+        <a class="btn btn-primary w-100" href="{% url 'checkout' %}" id="cartCheckoutButton">Checkout</a>
+        <a class="btn btn-link w-100 mt-2" href="{% url 'catalog' %}">Continue shopping</a>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="cartRemoveModal" tabindex="-1" aria-labelledby="cartRemoveModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="cartRemoveModalLabel">Remove item from cart?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" id="cartRemoveModalText"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="cartRemoveConfirm">Remove item</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/cart.js' %}"></script>
+{% endblock %}

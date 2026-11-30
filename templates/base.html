@@ -1,0 +1,177 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}ICT07 Marketplace{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    <link rel="stylesheet" href="{% static 'css/notifications.css' %}">
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-md app-navbar">
+      <div class="container">
+        <a class="navbar-brand text-white" href="{% url 'catalog' %}">ICT07 Marketplace</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav me-auto mb-2 mb-md-0">
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'catalog' %}active{% endif %}" href="{% url 'catalog' %}" {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}>Catalog</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'cart-detail' %}active{% endif %}" href="{% url 'cart-detail' %}" {% if request.resolver_match.url_name == 'cart-detail' %}aria-current="page"{% endif %}>
+                Cart <span id="cartCount" class="badge rounded-pill cart-count{% if not cart_summary.count %} cart-count-zero{% endif %}" aria-label="Cart item count: {{ cart_summary.count }}">{{ cart_summary.count }}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'order-list' or request.resolver_match.url_name == 'order-detail' %}active{% endif %}" href="{% url 'order-list' %}" {% if request.resolver_match.url_name == 'order-list' or request.resolver_match.url_name == 'order-detail' %}aria-current="page"{% endif %}>Orders</a>
+            </li>
+            {% if user.is_vendor %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'vendor-home' %}active{% endif %}" href="{% url 'vendor-home' %}">Dashboard</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'vendor-products' or request.resolver_match.url_name == 'vendor-product-new' %}active{% endif %}" href="{% url 'vendor-products' %}">Products</a>
+              </li>
+            {% elif user.is_admin or user.is_superuser %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'platform-dashboard' %}active{% endif %}" href="{% url 'platform-dashboard' %}">Platform</a>
+              </li>
+            {% endif %}
+          </ul>
+          <ul class="navbar-nav ms-md-auto">
+            {% if user.is_authenticated %}
+              <li class="nav-item d-flex align-items-center">
+                <button class="btn btn-link nav-link text-white position-relative p-2 notifications-toggle" type="button" id="notificationsToggle" data-bs-toggle="offcanvas" data-bs-target="#notificationsOffcanvas" aria-controls="notificationsOffcanvas" aria-label="Notifications">
+                  <svg class="notification-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                    <path d="M10 21h4"></path>
+                  </svg>
+                  <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge" hidden>0</span>
+                </button>
+              </li>
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" href="#" id="userMenu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                  <span class="avatar-initial" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+                  <span class="d-none d-sm-inline">{{ user.username }}</span>
+                  <span class="badge role-badge">{{ user.get_role_display }}</span>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                  <li><h6 class="dropdown-header">{{ user.username }}</h6></li>
+                  <li><span class="dropdown-item-text text-muted small">Role: {{ user.get_role_display }}</span></li>
+                  <li><hr class="dropdown-divider"></li>
+                  <li>
+                    <form method="post" action="{% url 'logout' %}" class="px-3 py-1">
+                      {% csrf_token %}
+                      <button class="btn btn-outline-secondary btn-sm w-100" type="submit">Log out</button>
+                    </form>
+                  </li>
+                </ul>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'login' %}">Log in</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'signup' %}active{% endif %}" href="{% url 'signup' %}">Sign up</a>
+              </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    {% if user.is_authenticated %}
+      <div class="offcanvas offcanvas-end" tabindex="-1" id="notificationsOffcanvas" aria-labelledby="notificationsOffcanvasLabel">
+        <div class="offcanvas-header">
+          <h2 class="offcanvas-title h6" id="notificationsOffcanvasLabel">Notifications</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body notifications-offcanvas-body">
+          <div class="d-flex justify-content-end mb-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="markAllNotificationsRead">Mark all as read</button>
+          </div>
+          <p id="notificationsStatus" class="small text-muted" role="status" aria-live="polite"></p>
+          <div id="notificationsList" class="notifications-list"></div>
+          <p id="notificationsEmpty" class="small text-muted mb-0" hidden>You're all caught up.</p>
+        </div>
+      </div>
+    {% endif %}
+
+    <main class="container py-4">
+      {% include "includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer mt-auto">
+      <div class="container">
+        <div class="row gy-4">
+          <div class="col-12 col-md-4">
+            <h2>ICT07 Marketplace</h2>
+            <p class="mb-0 small text-white-50">A multi-vendor B2B commerce and inventory platform.</p>
+          </div>
+          <div class="col-12 col-md-4">
+            <h2>Links</h2>
+            <ul class="list-unstyled small mb-0">
+              <li><a href="{% url 'catalog' %}">Catalog</a></li>
+              <li><a href="{% url 'cart-detail' %}">Cart</a></li>
+              <li><a href="{% url 'order-list' %}">Orders</a></li>
+            </ul>
+          </div>
+          <div class="col-12 col-md-4">
+            <h2>Contact</h2>
+            <ul class="list-unstyled small mb-0">
+              <li>ICT 07 Web Design and Development</li>
+              <li><a href="mailto:marketplace@example.com">marketplace@example.com</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+      <div id="appToast" class="toast align-items-center text-bg-dark border-0" role="status" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            <span id="appToastMessage"></span>
+            <a id="appToastLink" class="btn btn-sm btn-light ms-2" hidden></a>
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/chart.umd.min.js' %}"></script>
+    <script src="{% static 'js/format.js' %}"></script>
+    <script type="module" src="{% static 'js/navbar.js' %}"></script>
+    <script>
+      window.showToast = function (message, options) {
+        const settings = options || {};
+        const element = document.getElementById("appToast");
+        const messageElement = document.getElementById("appToastMessage");
+        const linkElement = document.getElementById("appToastLink");
+        messageElement.textContent = message;
+        if (settings.link) {
+          linkElement.href = settings.link.href;
+          linkElement.textContent = settings.link.text;
+          linkElement.hidden = false;
+        } else {
+          linkElement.hidden = true;
+          linkElement.removeAttribute("href");
+          linkElement.textContent = "";
+        }
+        bootstrap.Toast.getOrCreateInstance(element, { delay: settings.delay || 3500 }).show();
+      };
+    </script>
+    {% if user.is_authenticated %}
+      <script type="module" src="{% static 'js/notifications.js' %}"></script>
+    {% endif %}
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Platform administration{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Platform administration</h1>
+
+<div class="app-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Vendor</th><th>Contact</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for vendor in vendors %}
+          <tr data-vendor-row="{{ vendor.id }}">
+            <td>{{ vendor.company_name }}</td>
+            <td>{{ vendor.contact_email }}</td>
+            <td data-vendor-status="{{ vendor.id }}">{{ vendor.approval_status }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-success" type="button" data-approve-vendor="{{ vendor.id }}">
+                Approve
+              </button>
+              <button class="btn btn-sm btn-outline-warning" type="button" data-suspend-vendor="{{ vendor.id }}">
+                Suspend
+              </button>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-muted">No vendors yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="h5 mt-4">Recent security activity</h2>
+<div class="app-card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead>
+        <tr><th>Time</th><th>User</th><th>Action</th><th>IP</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for log in audit_logs %}
+          <tr>
+            <td>{{ log.created_at }}</td>
+            <td>{{ log.user|default:"anonymous" }}</td>
+            <td>{{ log.action }}</td>
+            <td>{{ log.ip_address|default:"-" }}</td>
+            <td>{{ log.metadata.status_code|default:"-" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-muted">No audit events recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/admin.js' %}"></script>
+{% endblock %}

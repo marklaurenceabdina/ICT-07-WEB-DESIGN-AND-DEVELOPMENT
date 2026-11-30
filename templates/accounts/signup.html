@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="card app-card auth-card auth-card-signup">
+    <div class="card-body p-4 p-sm-5">
+      <h1 class="h3 mb-1">Create account</h1>
+      <p class="text-muted small mb-4">Join the marketplace as a buyer or an approved vendor.</p>
+
+      <form method="post" data-loading-form data-loading-label="Creating account">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small" role="alert">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        {% include "includes/form_field.html" with field=form.username %}
+        {% include "includes/form_field.html" with field=form.email %}
+
+        <fieldset class="mb-3">
+          <legend class="form-label">Account type</legend>
+          <div class="row g-2">
+            {% for radio in form.role %}
+              <div class="col-6">
+                <label class="role-option">
+                  {{ radio.tag }}
+                  <span class="role-option-body">
+                    <span class="fw-semibold d-block">{{ radio.choice_label }}</span>
+                    <span class="text-muted small">{% if radio.choice_label == 'Vendor' %}Sell products{% else %}Buy supplies{% endif %}</span>
+                  </span>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+          {% for error in form.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </fieldset>
+
+        <div data-vendor-fields{% if form.role.value != 'VENDOR' %} hidden{% endif %}>
+          {% include "includes/form_field.html" with field=form.company_name %}
+          {% include "includes/form_field.html" with field=form.contact_email %}
+        </div>
+
+        {% include "includes/form_field.html" with field=form.password1 password_toggle=True hide_help=True %}
+        <details class="password-requirements">
+          <summary>Password requirements</summary>
+          <div>At least 10 characters, not similar to your username, not a common password, and not entirely numeric.</div>
+        </details>
+        {% include "includes/form_field.html" with field=form.password2 password_toggle=True hide_help=True %}
+
+        <button class="btn btn-primary w-100 auth-submit" type="submit" data-submit-button>
+          <span class="spinner-border spinner-border-sm me-2 d-none" data-submit-spinner role="status" aria-hidden="true"></span>
+          <span data-submit-label>Sign up</span>
+        </button>
+      </form>
+
+      <p class="mt-4 mb-0 small text-muted text-center">
+        Already have an account? <a href="{% url 'login' %}">Log in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/auth.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,9 @@
+Django==5.2.7
+djangorestframework==3.18.3
+django-environ==0.14.0
+PyMySQL==1.1.2
+reportlab==4.5.1
+ruff==0.17.6
+asgiref==3.13.0
+sqlparse==0.6.1
+tzdata==2026.6

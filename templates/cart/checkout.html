@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<header class="mb-4">
+  <h1 class="page-title mb-2">Checkout</h1>
+  <nav class="checkout-progress" aria-label="Checkout progress">
+    <ol class="d-flex align-items-center flex-wrap gap-2 list-unstyled mb-0 small">
+      <li class="text-muted"><a class="text-decoration-none" href="{% url 'cart-detail' %}">Cart</a></li>
+      <li class="text-muted" aria-hidden="true">→</li>
+      <li class="fw-semibold text-primary" aria-current="step">Checkout</li>
+      <li class="text-muted" aria-hidden="true">→</li>
+      <li class="text-muted">Confirmation</li>
+    </ol>
+  </nav>
+</header>
+
+<div class="row g-3 align-items-start">
+  <div class="col-12 col-lg-7">
+    <div class="app-card p-3 p-sm-4">
+      {% if stock_issues %}
+        <div class="alert alert-danger" role="alert" aria-live="assertive" tabindex="-1" data-checkout-error-summary>
+          <h2 class="h6">Stock changed before your order was placed</h2>
+          <p class="mb-2">No order was created and your cart was not cleared. Update these items before trying again:</p>
+          <ul class="mb-3">
+            {% for issue in stock_issues %}
+              <li><strong>{{ issue.name }}</strong> — {{ issue.available }} available, {{ issue.requested }} requested</li>
+            {% endfor %}
+          </ul>
+          <a class="btn btn-outline-danger" href="{% url 'cart-detail' %}">Back to cart</a>
+        </div>
+      {% elif form.non_field_errors or form.errors %}
+        <div class="alert alert-danger" role="alert" aria-live="assertive" tabindex="-1" data-checkout-error-summary>
+          <h2 class="h6">Please fix the following:</h2>
+          <ul class="mb-0">
+            {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+            {% for field in form %}
+              {% for error in field.errors %}
+                <li>{{ field.label }}: {{ error }}</li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate data-checkout-form data-phone-pattern="^[0-9+()\s-]{7,30}$" data-postal-pattern="^[A-Za-z0-9][A-Za-z0-9\s-]{0,28}[A-Za-z0-9]$">
+        {% csrf_token %}
+
+        <fieldset class="checkout-section">
+          <legend class="h6 mb-3">Contact</legend>
+          {% include "includes/form_field.html" with field=form.full_name show_required=True %}
+          {% include "includes/form_field.html" with field=form.email show_required=True %}
+        </fieldset>
+
+        <fieldset class="checkout-section">
+          <legend class="h6 mb-3">Shipping address</legend>
+          {% include "includes/form_field.html" with field=form.shipping_address show_required=True %}
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              {% include "includes/form_field.html" with field=form.city show_required=True %}
+            </div>
+            <div class="col-12 col-sm-6">
+              {% include "includes/form_field.html" with field=form.region show_required=True %}
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              {% include "includes/form_field.html" with field=form.postal_code show_required=True %}
+            </div>
+            <div class="col-12 col-sm-6">
+              {% include "includes/form_field.html" with field=form.country show_required=True %}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="checkout-section mb-4" data-payment-group>
+          <legend class="h6 mb-3">Payment <span class="text-danger" aria-hidden="true">*</span></legend>
+          {% if form.payment_method.help_text %}
+            <div id="payment_method-help" class="form-text mt-n2 mb-2">{{ form.payment_method.help_text }}</div>
+          {% endif %}
+          <div class="payment-grid">
+            {% for radio in form.payment_method %}
+              <label class="payment-option">
+                {{ radio.tag }}
+                <span class="payment-option-body">
+                  <span class="payment-icon" aria-hidden="true">
+                    {% if radio.data.value == "CARD" %}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18"></path></svg>
+                    {% elif radio.data.value == "BANK_TRANSFER" %}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10 12 4l9 6M5 10v9m5-9v9m4-9v9m5-9v9M3 20h18"></path></svg>
+                    {% else %}
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M7 12h10"></path></svg>
+                    {% endif %}
+                  </span>
+                  <span class="payment-copy">
+                    <span class="d-block fw-semibold">{{ radio.choice_label }}</span>
+                    <span class="text-muted small">
+                      {% if radio.data.value == "CARD" %}Pay by card{% elif radio.data.value == "BANK_TRANSFER" %}Direct bank payment{% else %}Pay when delivered{% endif %}
+                    </span>
+                  </span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% for error in form.payment_method.errors %}
+            <div id="payment_method-error" class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </fieldset>
+
+        <button class="btn btn-primary btn-lg w-100 checkout-submit" type="submit" data-checkout-submit{% if not cart.items %} disabled{% endif %}>
+          <span class="spinner-border spinner-border-sm me-2 d-none" data-checkout-spinner aria-hidden="true"></span>
+          <span data-checkout-label>Place order · <span data-currency="{{ cart.total }}">{{ cart.total }}</span></span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5 order-first order-lg-last">
+    <div class="checkout-summary">
+      <button class="btn btn-outline-secondary w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutSummary" aria-expanded="false" aria-controls="checkoutSummary">
+        Order summary · <span data-currency="{{ cart.total }}">{{ cart.total }}</span>
+      </button>
+      <div class="collapse d-lg-block" id="checkoutSummary">
+        <div class="app-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 mb-0">Order summary</h2>
+            <a class="small" href="{% url 'cart-detail' %}">Edit cart</a>
+          </div>
+
+          {% regroup cart.items by vendor as vendor_groups %}
+          {% for group in vendor_groups %}
+            <section class="checkout-vendor mb-3">
+              <h3 class="small fw-semibold text-muted mb-2">{{ group.grouper }}</h3>
+              {% for item in group.list %}
+                <div class="d-flex gap-3 mb-3 checkout-summary-item">
+                  <div class="checkout-thumb flex-shrink-0">
+                    {% if item.image_url %}
+                      <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
+                    {% else %}
+                      <svg viewBox="0 0 64 64" role="img" aria-label="No image available" preserveAspectRatio="xMidYMid slice">
+                        <rect width="64" height="64" fill="#eef1f5"></rect>
+                        <path d="M12 50 27 32l10 11 7-7 10 14z" fill="#cdd5df"></path>
+                        <circle cx="24" cy="20" r="7" fill="#dbe2ea"></circle>
+                      </svg>
+                    {% endif %}
+                  </div>
+                  <div class="flex-grow-1 min-w-0">
+                    <div class="fw-semibold small">{{ item.name }}</div>
+                    <div class="text-muted small">
+                      {{ item.quantity }} × <span data-currency="{{ item.price }}">{{ item.price }}</span>
+                    </div>
+                  </div>
+                  <div class="small fw-semibold text-nowrap" data-currency="{{ item.line_total }}">{{ item.line_total }}</div>
+                </div>
+              {% endfor %}
+            </section>
+          {% empty %}
+            <p class="text-muted small">Your cart is empty.</p>
+          {% endfor %}
+
+          <dl class="checkout-totals border-top pt-3 mb-0">
+            <div class="d-flex justify-content-between">
+              <dt class="text-muted">Subtotal</dt>
+              <dd data-currency="{{ cart.total }}">{{ cart.total }}</dd>
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-5 mt-2">
+              <dt>Total</dt>
+              <dd data-currency="{{ cart.total }}">{{ cart.total }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/checkout.js' %}"></script>
+{% endblock %}

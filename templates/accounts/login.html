@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="card app-card auth-card auth-card-login">
+    <div class="card-body p-4 p-sm-5">
+      <h1 class="h3 mb-1">Log in</h1>
+      <p class="text-muted small mb-4">Access your saved cart, orders, and vendor tools.</p>
+
+      <form method="post" data-loading-form data-loading-label="Logging in">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small" role="alert">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        {% include "includes/form_field.html" with field=form.username %}
+        {% include "includes/form_field.html" with field=form.password password_toggle=True %}
+        <button class="btn btn-primary w-100 auth-submit" type="submit" data-submit-button>
+          <span class="spinner-border spinner-border-sm me-2 d-none" data-submit-spinner role="status" aria-hidden="true"></span>
+          <span data-submit-label>Log in</span>
+        </button>
+      </form>
+
+      <p class="mt-4 mb-0 small text-muted text-center">
+        New here? <a href="{% url 'signup' %}">Create an account</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/auth.js' %}"></script>
+{% endblock %}

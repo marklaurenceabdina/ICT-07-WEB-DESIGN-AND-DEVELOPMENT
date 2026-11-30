@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Vendor dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Vendor dashboard</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-sm btn-outline-primary" href="/api/vendor/reports/sales.csv/">Download CSV</a>
+    <a class="btn btn-sm btn-outline-primary" href="/api/vendor/reports/sales.pdf/">Download PDF</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-8">
+    <div class="app-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Sales revenue</h2>
+        <select class="form-select form-select-sm w-auto" id="salesRange">
+          <option value="daily">Daily</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <canvas id="salesChart" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="app-card p-3 h-100">
+      <h2 class="h5">Low stock alerts</h2>
+      <div id="lowStockList" class="small text-muted">Loading...</div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="app-card p-3">
+      <h2 class="h5">Recent orders</h2>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr><th>Order</th><th>Status</th><th>Placed</th></tr>
+          </thead>
+          <tbody id="recentOrdersBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/vendor-dashboard.js' %}"></script>
+{% endblock %}

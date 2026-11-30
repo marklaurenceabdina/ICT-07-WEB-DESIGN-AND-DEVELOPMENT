@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Orders{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/orders.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="orders-page">
+  <header class="orders-header mb-4">
+    <h1 class="page-title mb-1">Your orders</h1>
+    <p class="text-muted mb-0">Review and track every vendor order in one place.</p>
+  </header>
+
+  <section class="app-card orders-toolbar p-3 mb-3" aria-label="Order filters">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="order-filters" role="group" aria-label="Filter orders by status">
+        <button type="button" class="btn btn-sm btn-outline-primary active" data-status-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-status-filter="PENDING" aria-pressed="false">Pending</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-status-filter="CONFIRMED" aria-pressed="false">Confirmed</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-status-filter="SHIPPED" aria-pressed="false">Shipped</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-status-filter="DELIVERED" aria-pressed="false">Delivered</button>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-status-filter="CANCELLED" aria-pressed="false">Cancelled</button>
+      </div>
+      <div id="ordersCount" class="text-muted small" aria-live="polite">Loading orders...</div>
+    </div>
+  </section>
+
+  <div id="ordersLoading" class="orders-loading" role="status" aria-live="polite">
+    <div class="app-card p-4 text-center text-muted">Loading orders...</div>
+  </div>
+
+  <div id="ordersGrid" class="orders-grid"></div>
+
+  <div id="ordersEmpty" class="app-card orders-empty p-4 text-center d-none">
+    <h2 class="h5 mb-2">No orders here yet</h2>
+    <p class="text-muted mb-3">Nothing matches this status right now.</p>
+    <a class="btn btn-primary" href="{% url 'catalog' %}">Browse catalog</a>
+  </div>
+
+  <div id="ordersLoadMoreWrap" class="d-flex justify-content-center mt-3 d-none">
+    <button id="ordersLoadMore" type="button" class="btn btn-outline-primary px-4">Load more</button>
+  </div>
+</div>
+
+<template id="orderCardTemplate">
+  <article class="app-card order-card p-3">
+    <div class="order-card-top">
+      <div class="order-id-block min-w-0">
+        <div class="d-flex align-items-center gap-1 min-w-0">
+          <span class="order-id fw-bold" data-order-display-id></span>
+          <button type="button" class="btn btn-sm btn-icon btn-copy" data-copy-order-id aria-label="Copy order ID" title="Copy order ID">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="text-muted small" data-order-date></div>
+      </div>
+      <span class="badge order-status-badge" data-order-status></span>
+    </div>
+
+    <div class="order-card-meta mt-3">
+      <div class="meta-item">
+        <span class="meta-label">Items</span>
+        <strong data-order-items>0</strong>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Total</span>
+        <strong class="price-text" data-order-total></strong>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Payment</span>
+        <span class="badge payment-badge" data-payment-status></span>
+      </div>
+    </div>
+
+    <div class="order-card-vendors mt-3" data-vendor-list></div>
+
+    <div class="order-card-footer mt-3">
+      <a class="btn btn-sm btn-outline-primary w-100" data-order-details>View details</a>
+    </div>
+  </article>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" src="{% static 'js/orders-list.js' %}"></script>
+{% endblock %}
