@@ -134,6 +134,92 @@ class CheckoutServiceTests(CheckoutFixtureMixin, TestCase):
         self.assertTrue(Notification.objects.filter(recipient=self.vendor_one.user).exists())
         self.assertTrue(Notification.objects.filter(recipient=self.customer).exists())
 
+    def test_selecting_subset_places_order_for_only_selected_items(self):
+        cart = self.create_cart(
+            self.customer,
+            [(self.product_one, 2), (self.product_two, 1)],
+        )
+        selected = cart.items.get(product=self.product_one)
+
+        with self.captureOnCommitCallbacks(execute=True):
+            order = create_checkout_order(
+                customer=self.customer,
+                cart=cart,
+                shipping=SHIPPING,
+                selected_item_ids=[selected.id],
+            )
+
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(order.vendor_orders.count(), 1)
+        self.assertEqual(order.vendor_orders.get().vendor_id, self.vendor_one.id)
+        self.assertEqual(order.vendor_orders.get().items.get().quantity, 2)
+        self.assertEqual(Payment.objects.get(order=order).amount, Decimal("200.00"))
+
+        self.product_one.refresh_from_db()
+        self.product_two.refresh_from_db()
+        self.assertEqual(self.product_one.inventory.quantity_on_hand, 8)
+        self.assertEqual(self.product_two.inventory.quantity_on_hand, 8)
+        self.assertEqual(cart.items.count(), 1)
+        remaining = cart.items.get()
+        self.assertEqual(remaining.product_id, self.product_two.id)
+        self.assertEqual(remaining.quantity, 1)
+
+    def test_partial_checkout_rollback_leaves_cart_and_stock_unchanged(self):
+        cart = self.create_cart(
+            self.customer,
+            [(self.product_one, 2), (self.product_two, 99)],
+        )
+        selected_one = cart.items.get(product=self.product_one)
+        selected_two = cart.items.get(product=self.product_two)
+
+        with self.assertRaises(CheckoutError):
+            create_checkout_order(
+                customer=self.customer,
+                cart=cart,
+                shipping=SHIPPING,
+                selected_item_ids=[selected_one.id, selected_two.id],
+            )
+
+        self.product_one.refresh_from_db()
+        self.product_two.refresh_from_db()
+        self.assertEqual(self.product_one.inventory.quantity_on_hand, 10)
+        self.assertEqual(self.product_two.inventory.quantity_on_hand, 8)
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(Payment.objects.count(), 0)
+        self.assertEqual(StockMovement.objects.count(), 0)
+        self.assertEqual(cart.items.count(), 2)
+
+    def test_tampered_selected_item_id_is_rejected(self):
+        other_customer = self.create_user("tamper-customer", Role.CUSTOMER)
+        other_cart = self.create_cart(other_customer, [(self.product_one, 1)])
+        foreign_item = other_cart.items.get()
+        cart = self.create_cart(self.customer, [(self.product_two, 1)])
+
+        with self.assertRaises(CheckoutError):
+            create_checkout_order(
+                customer=self.customer,
+                cart=cart,
+                shipping=SHIPPING,
+                selected_item_ids=[foreign_item.id],
+            )
+
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(cart.items.count(), 1)
+
+    def test_empty_selection_is_rejected(self):
+        cart = self.create_cart(self.customer, [(self.product_one, 1)])
+
+        with self.assertRaises(CheckoutError):
+            create_checkout_order(
+                customer=self.customer,
+                cart=cart,
+                shipping=SHIPPING,
+                selected_item_ids=[],
+            )
+
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(cart.items.count(), 1)
+
     def test_insufficient_stock_rolls_back_all_writes(self):
         cart = self.create_cart(self.customer, [(self.product_one, 11)])
 
@@ -169,8 +255,11 @@ class CheckoutViewTests(CheckoutFixtureMixin, TestCase):
         self.cart = self.create_cart(self.customer, [(self.product, 2)])
         self.client.force_login(self.customer)
 
-    def post_checkout(self, **overrides):
+    def post_checkout(self, selected_item_ids=None, **overrides):
         data = {**SHIPPING, "payment_method": "CARD", **overrides}
+        if selected_item_ids is None:
+            selected_item_ids = list(self.cart.items.values_list("id", flat=True))
+        data["selected_item_ids"] = [str(item_id) for item_id in selected_item_ids]
         return self.client.post("/checkout/", data)
 
     def test_checkout_page_renders_styled_form_and_summary(self):
@@ -187,8 +276,22 @@ class CheckoutViewTests(CheckoutFixtureMixin, TestCase):
         self.assertIn("Checkout Vendor", html)
         self.assertIn("Edit cart", html)
         self.assertIn("Place order", html)
+        self.assertIn("Selected:", html)
+        self.assertIn('name="selected_item_ids"', html)
         self.assertNotIn("Shipping\n", html)
         self.assertNotIn("Tax\n", html)
+
+    def test_checkout_rejects_tampered_selected_item_id(self):
+        other_customer = self.create_user("view-tamper-customer", Role.CUSTOMER)
+        other_cart = self.create_cart(other_customer, [(self.product, 1)])
+        foreign_item = other_cart.items.get()
+
+        response = self.post_checkout(selected_item_ids=[foreign_item.id])
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("One or more selected items are invalid", response.content.decode())
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(self.cart.items.count(), 1)
 
     def test_empty_required_fields_show_inline_errors(self):
         response = self.client.post("/checkout/", {"payment_method": "CARD"})
@@ -216,13 +319,12 @@ class CheckoutViewTests(CheckoutFixtureMixin, TestCase):
         Inventory.objects.filter(product=self.product).update(quantity_on_hand=1)
 
         response = self.post_checkout()
+        self.assertRedirects(response, "/cart/", fetch_redirect_response=False)
+        response = self.client.get("/cart/")
         html = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Stock changed before your order was placed", html)
-        self.assertIn("Checkout Product", html)
-        self.assertIn("1 available, 2 requested", html)
-        self.assertIn("Test City", html)
+        self.assertIn("Order not placed. Insufficient stock for: Checkout Product", html)
         self.assertEqual(Order.objects.count(), 0)
         self.assertEqual(self.cart.items.count(), 1)
         self.product.refresh_from_db()

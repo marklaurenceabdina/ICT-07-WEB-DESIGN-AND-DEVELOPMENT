@@ -1,6 +1,6 @@
 from .admin import VendorApprovalAPIView
-from .cart import CartItemAPIView, CartItemDetailAPIView
-from .catalog import CatalogProductsAPIView
+from .cart import CartItemAPIView, CartItemDetailAPIView, CartSelectionAPIView
+from .catalog import CatalogProductsAPIView, ProductDetailAPIView
 from .notifications import (
     NotificationListAPIView,
     NotificationReadAllAPIView,
@@ -16,6 +16,7 @@ from .vendor_orders import VendorOrderStatusAPIView
 __all__ = [
     "CartItemAPIView",
     "CartItemDetailAPIView",
+    "CartSelectionAPIView",
     "CatalogProductsAPIView",
     "CustomerOrderCancelAPIView",
     "CustomerOrderListAPIView",
@@ -23,6 +24,7 @@ __all__ = [
     "NotificationReadAPIView",
     "NotificationReadAllAPIView",
     "NotificationStreamAPIView",
+    "ProductDetailAPIView",
     "VendorApprovalAPIView",
     "VendorInventoryDetailAPIView",
     "VendorMetricsAPIView",

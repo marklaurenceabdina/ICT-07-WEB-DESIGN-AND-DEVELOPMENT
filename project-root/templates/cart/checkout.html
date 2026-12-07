@@ -49,6 +49,9 @@
 
       <form method="post" novalidate data-checkout-form data-phone-pattern="^[0-9+()\s-]{7,30}$" data-postal-pattern="^[A-Za-z0-9][A-Za-z0-9\s-]{0,28}[A-Za-z0-9]$">
         {% csrf_token %}
+        {% for item in checkout_items %}
+          <input type="hidden" name="selected_item_ids" value="{{ item.id }}">
+        {% endfor %}
 
         <fieldset class="checkout-section">
           <legend class="h6 mb-3">Contact</legend>
@@ -111,9 +114,9 @@
           {% endfor %}
         </fieldset>
 
-        <button class="btn btn-primary btn-lg w-100 checkout-submit" type="submit" data-checkout-submit{% if not cart.items %} disabled{% endif %}>
+        <button class="btn btn-primary btn-lg w-100 checkout-submit" type="submit" data-checkout-submit{% if not checkout_items %} disabled{% endif %}>
           <span class="spinner-border spinner-border-sm me-2 d-none" data-checkout-spinner aria-hidden="true"></span>
-          <span data-checkout-label>Place order · <span data-currency="{{ cart.total }}">{{ cart.total }}</span></span>
+          <span data-checkout-label>Place order � <span data-currency="{{ selected_total }}">{{ selected_total }}</span></span>
         </button>
       </form>
     </div>
@@ -122,7 +125,7 @@
   <div class="col-12 col-lg-5 order-first order-lg-last">
     <div class="checkout-summary">
       <button class="btn btn-outline-secondary w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#checkoutSummary" aria-expanded="false" aria-controls="checkoutSummary">
-        Order summary · <span data-currency="{{ cart.total }}">{{ cart.total }}</span>
+        Order summary - <span data-currency="{{ selected_total }}">{{ selected_total }}</span>
       </button>
       <div class="collapse d-lg-block" id="checkoutSummary">
         <div class="app-card p-3">
@@ -131,7 +134,8 @@
             <a class="small" href="{% url 'cart-detail' %}">Edit cart</a>
           </div>
 
-          {% regroup cart.items by vendor as vendor_groups %}
+          <p class="small text-muted">Selected: {{ selected_count }} item{{ selected_count|pluralize }}</p>
+          {% regroup checkout_items by vendor as vendor_groups %}
           {% for group in vendor_groups %}
             <section class="checkout-vendor mb-3">
               <h3 class="small fw-semibold text-muted mb-2">{{ group.grouper }}</h3>
@@ -151,7 +155,7 @@
                   <div class="flex-grow-1 min-w-0">
                     <div class="fw-semibold small">{{ item.name }}</div>
                     <div class="text-muted small">
-                      {{ item.quantity }} × <span data-currency="{{ item.price }}">{{ item.price }}</span>
+                      {{ item.quantity }} x <span data-currency="{{ item.current_price }}">{{ item.current_price }}</span>
                     </div>
                   </div>
                   <div class="small fw-semibold text-nowrap" data-currency="{{ item.line_total }}">{{ item.line_total }}</div>
@@ -159,17 +163,17 @@
               {% endfor %}
             </section>
           {% empty %}
-            <p class="text-muted small">Your cart is empty.</p>
+            <p class="text-muted small">No items selected. <a href="{% url 'cart-detail' %}">Return to cart</a>.</p>
           {% endfor %}
 
           <dl class="checkout-totals border-top pt-3 mb-0">
             <div class="d-flex justify-content-between">
               <dt class="text-muted">Subtotal</dt>
-              <dd data-currency="{{ cart.total }}">{{ cart.total }}</dd>
+              <dd data-currency="{{ selected_total }}">{{ selected_total }}</dd>
             </div>
             <div class="d-flex justify-content-between fw-bold fs-5 mt-2">
               <dt>Total</dt>
-              <dd data-currency="{{ cart.total }}">{{ cart.total }}</dd>
+              <dd data-currency="{{ selected_total }}">{{ selected_total }}</dd>
             </div>
           </dl>
         </div>

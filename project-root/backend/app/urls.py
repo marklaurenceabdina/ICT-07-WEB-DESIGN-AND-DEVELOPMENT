@@ -6,6 +6,7 @@ from django.views.generic import RedirectView
 from app.controllers import (
     CartItemAPIView,
     CartItemDetailAPIView,
+    CartSelectionAPIView,
     CatalogProductsAPIView,
     CustomerOrderCancelAPIView,
     CustomerOrderListAPIView,
@@ -13,6 +14,7 @@ from app.controllers import (
     NotificationReadAllAPIView,
     NotificationReadAPIView,
     NotificationStreamAPIView,
+    ProductDetailAPIView,
     VendorApprovalAPIView,
     VendorInventoryDetailAPIView,
     VendorMetricsAPIView,
@@ -45,6 +47,7 @@ urlpatterns = [
     path("health/", health, name="health"),
     path("", catalog, name="catalog"),
     path("api/catalog/products/", CatalogProductsAPIView.as_view(), name="api-catalog-products"),
+    path("api/products/<int:pk>/", ProductDetailAPIView.as_view(), name="api-product-detail"),
     path("api/notifications/stream/", NotificationStreamAPIView.as_view(), name="api-notifications-stream"),
     path("api/notifications/", NotificationListAPIView.as_view(), name="api-notifications"),
     path(
@@ -61,6 +64,7 @@ urlpatterns = [
     path("accounts/login/", MarketplaceLoginView.as_view(), name="login"),
     path("accounts/logout/", LogoutView.as_view(next_page="/"), name="logout"),
     path("cart/", cart_detail, name="cart-detail"),
+    path("api/cart/selection/", CartSelectionAPIView.as_view(), name="api-cart-selection"),
     path("api/cart/items/", CartItemAPIView.as_view(), name="api-cart-items"),
     path(
         "api/cart/items/<int:pk>/",

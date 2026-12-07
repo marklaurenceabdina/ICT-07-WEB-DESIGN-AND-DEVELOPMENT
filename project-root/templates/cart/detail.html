@@ -28,19 +28,37 @@
     <a class="btn btn-primary" href="{% url 'catalog' %}">Browse catalog</a>
   </div>
 
+  <form id="cartCsrfForm" class="d-none">{% csrf_token %}</form>
   <div id="cartContent" class="row g-4 align-items-start{% if not cart.items %} d-none{% endif %}">
     <div class="col-lg-8">
+      <div class="app-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="form-check mb-0">
+          <input class="form-check-input" type="checkbox" id="selectAllItems" data-select-all{% if cart.all_selectable_selected %} checked{% endif %}>
+          <label class="form-check-label fw-semibold" for="selectAllItems">Select all</label>
+        </div>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <span class="small text-muted" id="cartSelectionSummary">Selected: {{ cart.selected_count }} of {{ cart.items|length }} items</span>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="removeSelectedButton" disabled>Remove selected</button>
+        </div>
+      </div>
+
       {% for group in cart.vendor_groups %}
       <section class="app-card cart-vendor-card mb-3" data-vendor-group data-vendor="{{ group.vendor }}">
         <header class="cart-vendor-header d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
-          <h2 class="h6 mb-0 text-truncate">{{ group.vendor }}</h2>
+          <div class="form-check mb-0 min-w-0">
+            <input class="form-check-input" type="checkbox" id="vendor-select-{{ forloop.counter }}" data-vendor-select="{{ group.vendor }}"{% if group.all_selectable_selected %} checked{% endif %}{% if group.selectable_count == 0 %} disabled{% endif %}>
+            <label class="form-check-label h6 mb-0 text-truncate" for="vendor-select-{{ forloop.counter }}">Select all from {{ group.vendor }}</label>
+          </div>
           <span class="text-muted small text-nowrap">Subtotal
             <span class="fw-semibold" data-vendor-subtotal="{{ group.vendor }}" data-currency="{{ group.subtotal }}">{{ group.subtotal }}</span>
           </span>
         </header>
         <div class="cart-items">
           {% for item in group.items %}
-          <article class="cart-item" data-cart-row="{{ item.id }}" data-item-id="{{ item.id }}" data-product-id="{{ item.product_id }}" data-vendor="{{ item.vendor }}" data-unavailable="{% if item.unavailable %}true{% else %}false{% endif %}">
+          <article class="cart-item{% if not item.selected %} is-unselected{% endif %}" data-cart-row="{{ item.id }}" data-item-id="{{ item.id }}" data-product-id="{{ item.product_id }}" data-vendor="{{ item.vendor }}" data-unavailable="{% if item.unavailable %}true{% else %}false{% endif %}" data-selectable="{% if item.selectable %}true{% else %}false{% endif %}">
+            <div class="cart-select">
+              <input class="form-check-input cart-item-select" type="checkbox" data-item-select="{{ item.id }}" aria-label="Select {{ item.name }}"{% if item.selected %} checked{% endif %}{% if not item.selectable %} disabled{% endif %}>
+            </div>
             <div class="cart-thumb">
               {% if item.image_url %}
                 <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
@@ -96,10 +114,11 @@
     <div class="col-lg-4 order-first order-lg-last">
       <aside class="app-card cart-summary p-3 p-sm-4" aria-labelledby="cartSummaryTitle">
         <h2 class="h5 mb-3" id="cartSummaryTitle">Order summary</h2>
+        <p class="small text-muted mb-3" id="cartSelectedLabel">Selected: {{ cart.selected_count }} of {{ cart.items|length }} items</p>
         <dl class="cart-summary-lines mb-3">
           <div class="d-flex justify-content-between gap-3">
-            <dt class="text-muted">Subtotal</dt>
-            <dd class="mb-0 text-nowrap" id="cartSummarySubtotal" data-currency="{{ cart.subtotal }}">{{ cart.subtotal }}</dd>
+            <dt class="text-muted">Selected subtotal</dt>
+            <dd class="mb-0 text-nowrap" id="cartSummarySubtotal" data-currency="{{ cart.selected_subtotal }}">{{ cart.selected_subtotal }}</dd>
           </div>
           <div class="d-flex justify-content-between gap-3" data-summary-line="shipping" hidden>
             <dt class="text-muted">Shipping</dt>
@@ -110,11 +129,14 @@
             <dd class="mb-0 text-nowrap" data-summary-value="tax"></dd>
           </div>
         </dl>
-        <div class="d-flex justify-content-between align-items-center gap-2 border-top pt-3 mb-3">
-          <span class="fw-semibold">Grand total</span>
-          <span class="h4 mb-0 text-nowrap" id="cartSummaryTotal" data-currency="{{ cart.grand_total }}">{{ cart.grand_total }}</span>
+        <div class="d-flex justify-content-between align-items-center gap-2 border-top pt-3 mb-2">
+          <span class="fw-semibold">Selected total</span>
+          <span class="h4 mb-0 text-nowrap" id="cartSummaryTotal" data-currency="{{ cart.selected_total }}">{{ cart.selected_total }}</span>
         </div>
-        <a class="btn btn-primary w-100" href="{% url 'checkout' %}" id="cartCheckoutButton">Checkout</a>
+        <p class="small text-danger mb-3{% if cart.selected_count %} d-none{% endif %}" id="cartCheckoutHint">Select at least one item</p>
+        <button class="btn btn-primary w-100" type="button" id="cartCheckoutButton" data-checkout-url="{% url 'checkout' %}"{% if not cart.selected_count %} disabled aria-disabled="true"{% endif %}>
+          Check out ({{ cart.selected_count }}) · <span id="cartCheckoutTotal" data-currency="{{ cart.selected_total }}">{{ cart.selected_total }}</span>
+        </button>
         <a class="btn btn-link w-100 mt-2" href="{% url 'catalog' %}">Continue shopping</a>
       </aside>
     </div>

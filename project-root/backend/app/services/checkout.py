@@ -68,6 +68,7 @@ def create_checkout_order(
     shipping,
     payment_method=PaymentMethod.CARD,
     before_lock=None,
+    selected_item_ids=None,
 ):
     if not customer.is_customer:
         raise CheckoutError("Only customer accounts can check out")
@@ -84,9 +85,25 @@ def create_checkout_order(
         if before_lock is not None:
             before_lock()
 
-        cart_items = list(
-            cart.items.select_related("product__vendor").order_by("product_id")
-        )
+        cart_items_qs = cart.items.select_related("product__vendor")
+        if selected_item_ids is not None:
+            normalized_ids = []
+            for value in selected_item_ids:
+                try:
+                    parsed = int(value)
+                except (TypeError, ValueError):
+                    raise CheckoutError("Invalid cart selection")
+                if parsed <= 0 or parsed in normalized_ids:
+                    continue
+                normalized_ids.append(parsed)
+            if not normalized_ids:
+                raise CheckoutError("Select at least one item")
+            selected = list(cart_items_qs.filter(id__in=normalized_ids))
+            if len(selected) != len(normalized_ids):
+                raise CheckoutError("One or more selected items are invalid")
+            cart_items = sorted(selected, key=lambda item: item.product_id)
+        else:
+            cart_items = list(cart_items_qs.order_by("product_id"))
         if not cart_items:
             raise CheckoutError("Cart is empty")
 
@@ -205,5 +222,6 @@ def create_checkout_order(
             paid_at=timezone.now(),
         )
 
-        cart.items.all().delete()
+        cart_item_ids = [item.id for item in cart_items]
+        cart.items.filter(id__in=cart_item_ids).delete()
         return order

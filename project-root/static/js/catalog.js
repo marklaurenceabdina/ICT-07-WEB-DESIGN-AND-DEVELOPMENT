@@ -14,6 +14,32 @@ const productTemplate = document.getElementById("productCardTemplate");
 const skeletonTemplate = document.getElementById("skeletonCardTemplate");
 const initialData = document.getElementById("catalogInitialProducts");
 
+const detailModalEl = document.getElementById("productDetailModal");
+const detailSkeleton = document.getElementById("productDetailSkeleton");
+const detailError = document.getElementById("productDetailError");
+const detailContent = document.getElementById("productDetailContent");
+const detailRetry = document.getElementById("productDetailRetry");
+const detailTitle = document.getElementById("productDetailTitle");
+const detailName = document.getElementById("productDetailName");
+const detailCategory = document.getElementById("productDetailCategory");
+const detailVendor = document.getElementById("productDetailVendor");
+const detailRatingText = document.getElementById("productDetailRatingText");
+const detailStars = document.getElementById("productDetailStars");
+const detailStarsFill = document.getElementById("productDetailStarsFill");
+const detailPrice = document.getElementById("productDetailPrice");
+const detailStock = document.getElementById("productDetailStock");
+const detailDescription = document.getElementById("productDetailDescription");
+const detailImage = document.getElementById("productDetailImage");
+const detailPlaceholder = document.getElementById("productDetailPlaceholder");
+const detailReviews = document.getElementById("productDetailReviews");
+const detailQty = document.getElementById("productDetailQty");
+const detailQtyMinus = document.getElementById("productDetailQtyMinus");
+const detailQtyPlus = document.getElementById("productDetailQtyPlus");
+const detailAddButton = document.getElementById("productDetailAddButton");
+const detailAddLabel = document.getElementById("productDetailAddLabel");
+const detailAddLoading = document.getElementById("productDetailAddLoading");
+const detailSpinner = document.getElementById("productDetailSpinner");
+
 const state = {
   page: 1,
   loaded: 0,
@@ -21,6 +47,11 @@ const state = {
   hasMore: false,
   controller: null,
   debounceTimer: null,
+};
+
+const detailState = {
+  productId: null,
+  controller: null,
 };
 
 function formatPrice(value) {
@@ -155,6 +186,7 @@ function bindStepperDelegation() {
     if (!actionButton || !productGrid.contains(actionButton) || actionButton.disabled) {
       return;
     }
+    event.stopPropagation();
     const stepper = actionButton.closest(".qty-stepper");
     const input = stepper?.querySelector('[data-qty-input]');
     if (!input || input.disabled) {
@@ -176,67 +208,87 @@ function bindStepperDelegation() {
   productGrid.addEventListener("blur", handleQuantityChange, true);
 }
 
+function stockBadgeState(stock) {
+  if (stock > 10) {
+    return { text: "In stock", className: "badge rounded-pill stock-in" };
+  }
+  if (stock > 0) {
+    return { text: `Only ${stock} left`, className: "badge rounded-pill stock-low" };
+  }
+  return { text: "Out of stock", className: "badge rounded-pill stock-out" };
+}
+
+async function addProductToCart(productId, quantity, controls) {
+  const stock = Number(controls.stock ?? 0);
+  const safeQuantity = Math.max(1, Number(quantity) || 1);
+  if (stock < 1 || safeQuantity > stock) {
+    window.showToast("This product is out of stock");
+    return false;
+  }
+
+  const button = controls.button;
+  const spinner = controls.spinner;
+  const label = controls.label;
+  const loadingLabel = controls.loadingLabel;
+  const input = controls.input;
+
+  if (button) {
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+  }
+  spinner?.classList.remove("d-none");
+  label?.classList.add("d-none");
+  loadingLabel?.classList.remove("d-none");
+
+  try {
+    const summary = await apiFetch("/api/cart/items/", {
+      method: "POST",
+      body: JSON.stringify({ product_id: productId, quantity: safeQuantity }),
+    });
+    updateCartCount(summary.count);
+    window.showToast("Added to cart", { link: { href: "/cart/", text: "View cart" } });
+    return true;
+  } catch (error) {
+    if (error.status === 400 || /stock/i.test(error.message || "")) {
+      window.showToast(error.message || "This product is out of stock");
+    } else {
+      window.showToast("Server error: unable to add item");
+    }
+    return false;
+  } finally {
+    if (button) {
+      button.removeAttribute("aria-busy");
+    }
+    spinner?.classList.add("d-none");
+    loadingLabel?.classList.add("d-none");
+    label?.classList.remove("d-none");
+    if (input) {
+      updateStepperState(input);
+    }
+    if (button) {
+      button.disabled = stock < 1;
+    }
+  }
+}
+
 function bindAddButton(button, card, product) {
   if (card.dataset.cartBound === "true") {
     return;
   }
   card.dataset.cartBound = "true";
 
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", async (event) => {
+    event.stopPropagation();
     const input = card.querySelector('[data-qty-input]');
     clampQuantityInput(input, false);
-    const quantity = Number(input.value) || 1;
-    const stock = Number(product.stock) || 0;
-
-    if (stock < 1 || quantity > stock) {
-      window.showToast("This product is out of stock");
-      return;
-    }
-
-    const spinner = card.querySelector('[data-field="spinner"]');
-    const label = card.querySelector('[data-field="button-label"]');
-    const loadingLabel = card.querySelector('[data-field="button-loading-label"]');
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    if (spinner) {
-      spinner.classList.remove("d-none");
-    }
-    if (label) {
-      label.classList.add("d-none");
-    }
-    if (loadingLabel) {
-      loadingLabel.classList.remove("d-none");
-    }
-
-    try {
-      const summary = await apiFetch("/api/cart/items/", {
-        method: "POST",
-        body: JSON.stringify({ product_id: product.id, quantity }),
-      });
-      updateCartCount(summary.count);
-      window.showToast("Added to cart", {
-        link: { href: "/cart/", text: "View cart" },
-      });
-    } catch (error) {
-      if (error.status === 400 || /stock/i.test(error.message || "")) {
-        window.showToast(error.message || "This product is out of stock");
-      } else {
-        window.showToast("Server error: unable to add item");
-      }
-    } finally {
-      button.removeAttribute("aria-busy");
-      if (spinner) {
-        spinner.classList.add("d-none");
-      }
-      if (loadingLabel) {
-        loadingLabel.classList.add("d-none");
-      }
-      if (label) {
-        label.classList.remove("d-none");
-      }
-      updateStepperState(input);
-      button.disabled = stock < 1;
-    }
+    await addProductToCart(product.id, Number(input.value) || 1, {
+      stock: product.stock,
+      button,
+      input,
+      spinner: card.querySelector('[data-field="spinner"]'),
+      label: card.querySelector('[data-field="button-label"]'),
+      loadingLabel: card.querySelector('[data-field="button-loading-label"]'),
+    });
   });
 }
 
@@ -251,6 +303,8 @@ function fillProductCard(card, product) {
   const minusButton = card.querySelector('[data-qty-action="decrement"]');
   const plusButton = card.querySelector('[data-qty-action="increment"]');
   const addButton = card.querySelector('[data-field="add-button"]');
+  const trigger = card.querySelector('.product-detail-trigger[data-field="name"]');
+  const imageTrigger = card.querySelector('.product-image-shell.product-detail-trigger');
 
   if (!image || !placeholder || !ratingWrap || !ratingStars || !starsFill || !stockBadge || !quantityInput || !minusButton || !plusButton || !addButton) {
     throw new Error("Product card template is incomplete");
@@ -264,6 +318,7 @@ function fillProductCard(card, product) {
     placeholder.hidden = true;
   } else {
     image.removeAttribute("src");
+    image.alt = "";
     image.hidden = true;
     placeholder.hidden = false;
   }
@@ -273,6 +328,12 @@ function fillProductCard(card, product) {
   setField(card, "name", product.name);
   setField(card, "description", product.description);
   setField(card, "price", formatPrice(product.price));
+  if (trigger) {
+    trigger.setAttribute("aria-label", `View ${product.name} details`);
+  }
+  if (imageTrigger) {
+    imageTrigger.setAttribute("aria-label", `View ${product.name} details`);
+  }
 
   if (product.review_count > 0) {
     const average = roundedRating(product.rating);
@@ -289,16 +350,9 @@ function fillProductCard(card, product) {
     ratingWrap.setAttribute("aria-label", "No reviews yet");
   }
 
-  if (product.stock > 10) {
-    stockBadge.textContent = "In stock";
-    stockBadge.className = "badge rounded-pill stock-in";
-  } else if (product.stock > 0) {
-    stockBadge.textContent = `Only ${product.stock} left`;
-    stockBadge.className = "badge rounded-pill stock-low";
-  } else {
-    stockBadge.textContent = "Out of stock";
-    stockBadge.className = "badge rounded-pill stock-out";
-  }
+  const badge = stockBadgeState(product.stock);
+  stockBadge.textContent = badge.text;
+  stockBadge.className = badge.className;
 
   quantityInput.max = String(Math.max(product.stock, 1));
   quantityInput.value = "1";
@@ -316,7 +370,6 @@ function createProductCard(rawProduct) {
   fillProductCard(column, product);
   return column;
 }
-
 function renderProducts(products, append) {
   try {
     const fragment = document.createDocumentFragment();
@@ -396,7 +449,7 @@ function renderSkeletons() {
   emptyState.classList.add("d-none");
   errorState.classList.add("d-none");
   loadMoreWrap.classList.add("d-none");
-  catalogStatus.textContent = "Loading products…";
+  catalogStatus.textContent = "Loading products.";
 }
 
 function buildParams() {
@@ -434,7 +487,7 @@ function updateActiveFilters(params) {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "filter-chip";
-    chip.textContent = `${label} ×`;
+    chip.textContent = `${label} x`;
     chip.setAttribute("aria-label", `Remove filter ${label}`);
     chip.addEventListener("click", () => {
       clearNames.forEach((clearName) => filterForm.elements[clearName].value = "");
@@ -457,13 +510,14 @@ function updateActiveFilters(params) {
     addChip(`Max ${formatPrice(params.get("max_price"))}`, ["max_price"]);
   }
   if (params.get("rating")) {
-    addChip(`${params.get("rating")}★ & up`, ["rating"]);
+    addChip(`${params.get("rating")}? & up`, ["rating"]);
   }
 }
 
 function syncUrl(params) {
   const query = params.toString();
-  history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  const hash = window.location.hash || "";
+  history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${hash}`);
 }
 
 function restoreFiltersFromUrl() {
@@ -473,6 +527,290 @@ function restoreFiltersFromUrl() {
       element.value = params.get(element.name);
     }
   });
+}
+
+function setDetailState(mode) {
+  detailSkeleton.classList.toggle("d-none", mode !== "loading");
+  detailError.classList.toggle("d-none", mode !== "error");
+  detailContent.classList.toggle("d-none", mode !== "ready");
+}
+
+function clearDetailContent() {
+  detailTitle.textContent = "Product details";
+  detailName.textContent = "";
+  detailCategory.textContent = "";
+  detailVendor.textContent = "";
+  detailRatingText.textContent = "";
+  detailPrice.textContent = "";
+  detailDescription.textContent = "";
+  detailStock.textContent = "";
+  detailStock.className = "badge rounded-pill";
+  detailImage.removeAttribute("src");
+  detailImage.alt = "";
+  detailImage.classList.add("d-none");
+  detailPlaceholder.classList.remove("d-none");
+  detailStarsFill.style.width = "0%";
+  detailReviews.replaceChildren();
+  detailQty.value = "1";
+  detailQty.max = "1";
+  detailQty.disabled = true;
+  detailAddButton.disabled = true;
+  detailAddButton.dataset.productId = "";
+  detailAddButton.dataset.stock = "0";
+  updateStepperState(detailQty);
+}
+
+function formatReviewDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  return new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(date);
+}
+
+function renderReviews(reviews) {
+  detailReviews.replaceChildren();
+  if (!Array.isArray(reviews) || reviews.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "text-muted mb-0";
+    empty.textContent = "No reviews yet.";
+    detailReviews.append(empty);
+    return;
+  }
+
+  reviews.forEach((review) => {
+    const card = document.createElement("article");
+    card.className = "product-review-card";
+
+    const header = document.createElement("div");
+    header.className = "d-flex justify-content-between align-items-start gap-2 mb-1";
+
+    const name = document.createElement("strong");
+    name.textContent = review?.reviewer || "Anonymous";
+
+    const rating = document.createElement("span");
+    rating.className = "small text-muted";
+    const ratingValue = Math.max(1, Math.min(5, Number(review?.rating) || 0));
+    rating.textContent = `${ratingValue}/5`;
+
+    header.append(name, rating);
+
+    const meta = document.createElement("div");
+    meta.className = "product-review-meta mb-2";
+    meta.textContent = formatReviewDate(review?.date);
+
+    const comment = document.createElement("p");
+    comment.className = "mb-0";
+    comment.textContent = review?.comment || "No comment provided.";
+
+    card.append(header, meta, comment);
+    detailReviews.append(card);
+  });
+}
+
+function fillProductDetail(product) {
+  const stock = Number(product.stock) || 0;
+  const rating = Number(product.average_rating);
+  const reviewCount = Number(product.review_count) || 0;
+
+  detailTitle.textContent = product.name || "Product details";
+  detailName.textContent = product.name || "Untitled product";
+  detailCategory.textContent = product.category || "Uncategorised";
+  detailVendor.textContent = product.vendor ? `Sold by ${product.vendor}` : "Vendor unavailable";
+  detailPrice.textContent = formatPrice(product.price);
+  detailDescription.textContent = product.description || "No description available.";
+
+  if (product.image_url) {
+    detailImage.src = product.image_url;
+    detailImage.alt = product.name || "Product image";
+    detailImage.classList.remove("d-none");
+    detailPlaceholder.classList.add("d-none");
+  } else {
+    detailImage.removeAttribute("src");
+    detailImage.alt = "";
+    detailImage.classList.add("d-none");
+    detailPlaceholder.classList.remove("d-none");
+  }
+
+  if (reviewCount > 0 && Number.isFinite(rating)) {
+    const average = roundedRating(rating);
+    detailStars.classList.remove("d-none");
+    detailStarsFill.style.width = `${(average / 5) * 100}%`;
+    detailRatingText.textContent = `${average.toFixed(1)} (${reviewCount} review${reviewCount === 1 ? "" : "s"})`;
+  } else {
+    detailStars.classList.add("d-none");
+    detailStarsFill.style.width = "0%";
+    detailRatingText.textContent = "No reviews yet";
+  }
+
+  const badge = stockBadgeState(stock);
+  detailStock.textContent = badge.text;
+  detailStock.className = badge.className;
+
+  detailQty.max = String(Math.max(stock, 1));
+  detailQty.value = "1";
+  detailQty.disabled = stock < 1;
+  clampQuantityInput(detailQty, false);
+
+  detailAddButton.disabled = stock < 1;
+  detailAddButton.dataset.productId = String(product.id || "");
+  detailAddButton.dataset.stock = String(stock);
+  detailAddButton.setAttribute("aria-label", `Add ${product.name || "product"} to cart`);
+
+  renderReviews(product.reviews);
+  setDetailState("ready");
+}
+
+async function loadProductDetail(productId) {
+  if (!detailModalEl) return;
+  if (detailState.controller) {
+    detailState.controller.abort();
+  }
+  detailState.controller = new AbortController();
+  detailState.productId = String(productId);
+  clearDetailContent();
+  setDetailState("loading");
+
+  try {
+    const product = await apiFetch(`/api/products/${productId}/`, {
+      signal: detailState.controller.signal,
+    });
+    if (detailState.productId !== String(productId)) {
+      return;
+    }
+    fillProductDetail(product);
+  } catch (error) {
+    if (error.name === "AbortError") {
+      return;
+    }
+    setDetailState("error");
+  }
+}
+
+function openProductDetail(productId, options = {}) {
+  if (!detailModalEl || !window.bootstrap?.Modal) {
+    return;
+  }
+  const normalized = String(productId || "").trim();
+  if (!/^\d+$/.test(normalized)) {
+    return;
+  }
+  if (options.updateHash !== false) {
+    const next = `#product-${normalized}`;
+    if (window.location.hash !== next) {
+      history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next}`);
+    }
+  }
+  const modal = window.bootstrap.Modal.getOrCreateInstance(detailModalEl);
+  modal.show();
+  loadProductDetail(normalized);
+}
+
+function closeProductDetailHash() {
+  if (/^#product-\d+$/.test(window.location.hash)) {
+    history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
+}
+
+function bindProductDetailTriggers() {
+  if (!productGrid || productGrid.dataset.detailBound === "true") {
+    return;
+  }
+  productGrid.dataset.detailBound = "true";
+
+  productGrid.addEventListener("click", (event) => {
+    if (event.target.closest('[data-qty-action], [data-qty-input], [data-field="add-button"]')) {
+      return;
+    }
+    const trigger = event.target.closest("[data-product-detail-trigger]");
+    if (!trigger || !productGrid.contains(trigger)) {
+      return;
+    }
+    const card = trigger.closest("[data-product-id]");
+    const productId = card?.dataset.productId;
+    if (productId) {
+      openProductDetail(productId);
+    }
+  });
+
+  productGrid.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+    if (event.target.closest('[data-qty-action], [data-qty-input], [data-field="add-button"]')) {
+      return;
+    }
+    const trigger = event.target.closest("[data-product-detail-trigger]");
+    if (!trigger || !productGrid.contains(trigger)) {
+      return;
+    }
+    event.preventDefault();
+    const card = trigger.closest("[data-product-id]");
+    const productId = card?.dataset.productId;
+    if (productId) {
+      openProductDetail(productId);
+    }
+  });
+}
+
+function bindProductDetailModal() {
+  if (!detailModalEl) {
+    return;
+  }
+
+  detailModalEl.addEventListener("hidden.bs.modal", () => {
+    if (detailState.controller) {
+      detailState.controller.abort();
+      detailState.controller = null;
+    }
+    detailState.productId = null;
+    clearDetailContent();
+    setDetailState("loading");
+    closeProductDetailHash();
+  });
+
+  detailRetry?.addEventListener("click", () => {
+    if (detailState.productId) {
+      loadProductDetail(detailState.productId);
+    }
+  });
+
+  detailQty?.addEventListener("input", () => clampQuantityInput(detailQty, false));
+  detailQty?.addEventListener("change", () => clampQuantityInput(detailQty, false));
+  detailQtyMinus?.addEventListener("click", () => {
+    if (detailQty.disabled || detailQtyMinus.disabled) return;
+    setQuantityValue(detailQty, (Number(detailQty.value) || 1) - 1);
+  });
+  detailQtyPlus?.addEventListener("click", () => {
+    if (detailQty.disabled || detailQtyPlus.disabled) return;
+    setQuantityValue(detailQty, (Number(detailQty.value) || 1) + 1);
+  });
+
+  detailAddButton?.addEventListener("click", async () => {
+    const productId = detailAddButton.dataset.productId;
+    const stock = Number(detailAddButton.dataset.stock || 0);
+    if (!productId) return;
+    clampQuantityInput(detailQty, false);
+    const added = await addProductToCart(productId, Number(detailQty.value) || 1, {
+      stock,
+      button: detailAddButton,
+      input: detailQty,
+      spinner: detailSpinner,
+      label: detailAddLabel,
+      loadingLabel: detailAddLoading,
+    });
+    if (added) {
+      const modal = window.bootstrap?.Modal?.getOrCreateInstance(detailModalEl);
+      modal?.hide();
+    }
+  });
+}
+
+function openProductFromHash() {
+  const match = window.location.hash.match(/^#product-(\d+)$/);
+  if (match) {
+    openProductDetail(match[1], { updateHash: false });
+  }
 }
 
 async function fetchProducts(append) {
@@ -496,7 +834,7 @@ async function fetchProducts(append) {
 
   if (append) {
     loadMoreButton.disabled = true;
-    loadMoreButton.textContent = "Loading…";
+    loadMoreButton.textContent = "Loading.";
   } else {
     renderSkeletons();
   }
@@ -545,9 +883,19 @@ function applyFilters() {
 if (filterForm && productGrid) {
   restoreFiltersFromUrl();
   bindStepperDelegation();
+  bindProductDetailTriggers();
+  bindProductDetailModal();
   bindInitialCards();
   updateActiveFilters(buildParams());
   applyFilters();
+  openProductFromHash();
+
+  window.addEventListener("hashchange", () => {
+    const match = window.location.hash.match(/^#product-(\d+)$/);
+    if (match) {
+      openProductDetail(match[1], { updateHash: false });
+    }
+  });
 
   filterForm.addEventListener("submit", (event) => {
     event.preventDefault();

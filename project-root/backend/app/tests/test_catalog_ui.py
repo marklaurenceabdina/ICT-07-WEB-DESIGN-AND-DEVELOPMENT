@@ -36,16 +36,18 @@ class CatalogApiTests(TestCase):
         )
         self.cheap = self.create_product("Cheap", "cheap", "10.00")
         self.expensive = self.create_product("Expensive", "expensive", "900.00")
-        ProductReview.objects.create(product=self.expensive, customer=self.customer, rating=5)
+        ProductReview.objects.create(product=self.expensive, customer=self.customer, rating=5, comment="Great")
 
-    def create_product(self, name, slug, price):
+    def create_product(self, name, slug, price, *, active=True, vendor=None):
         product = Product.objects.create(
-            vendor=self.vendor,
+            vendor=vendor or self.vendor,
             category=self.category,
             name=name,
             slug=slug,
+            description=f"{name} description",
             price=Decimal(price),
             image_url="",
+            is_active=active,
         )
         Inventory.objects.create(product=product, quantity_on_hand=20)
         return product
@@ -118,3 +120,45 @@ class CatalogApiTests(TestCase):
         self.assertEqual(payload["total"], 2)
         self.assertEqual(len(payload["products"]), 1)
         self.assertFalse(payload["has_more"])
+
+    def test_product_detail_endpoint_returns_expected_keys(self):
+        response = self.client.get(f"/api/products/{self.expensive.pk}/")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            set(payload),
+            {
+                "id",
+                "name",
+                "description",
+                "category",
+                "vendor",
+                "price",
+                "stock",
+                "average_rating",
+                "review_count",
+                "image_url",
+                "reviews",
+            },
+        )
+        self.assertEqual(payload["name"], "Expensive")
+        self.assertEqual(payload["vendor"], "Vendor One")
+        self.assertEqual(payload["category"], "Electronics")
+        self.assertEqual(payload["stock"], 20)
+        self.assertEqual(payload["review_count"], 1)
+        self.assertEqual(len(payload["reviews"]), 1)
+        self.assertEqual(
+            set(payload["reviews"][0]),
+            {"rating", "comment", "reviewer", "date"},
+        )
+        self.assertEqual(payload["reviews"][0]["comment"], "Great")
+
+    def test_product_detail_returns_404_for_unknown_or_inactive_product(self):
+        inactive = self.create_product("Inactive", "inactive", "5.00", active=False)
+
+        unknown = self.client.get("/api/products/999999/")
+        inactive_response = self.client.get(f"/api/products/{inactive.pk}/")
+
+        self.assertEqual(unknown.status_code, 404)
+        self.assertEqual(inactive_response.status_code, 404)

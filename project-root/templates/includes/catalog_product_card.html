@@ -1,6 +1,6 @@
 <div class="col product-column h-100" data-product-id="{{ product.id|default:'' }}">
   <article class="product-card card h-100 d-flex flex-column">
-    <div class="product-image-shell position-relative">
+    <div class="product-image-shell position-relative product-detail-trigger" data-product-detail-trigger role="button" tabindex="0" aria-haspopup="dialog" aria-controls="productDetailModal" aria-label="View {% if product %}{{ product.name }}{% else %}product{% endif %} details">
       {% if product and product.image_url %}
         <img data-field="image" src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
         <svg data-field="placeholder" viewBox="0 0 400 300" role="img" aria-label="Product image unavailable" preserveAspectRatio="xMidYMid slice" hidden>
@@ -27,10 +27,10 @@
           <span data-field="vendor" class="text-truncate">{% if product %}{{ product.vendor }}{% endif %}</span>
         </span>
       </div>
-      <h2 class="product-title card-title fw-bold mb-1" data-field="name">{% if product %}{{ product.name }}{% else %} {% endif %}</h2>
-      <p class="product-description text-muted small mb-2" data-field="description">{% if product %}{{ product.description|default:"No description available." }}{% else %} {% endif %}</p>
+      <h2 class="product-title card-title fw-bold mb-1 product-detail-trigger" data-field="name" data-product-detail-trigger role="button" tabindex="0" aria-haspopup="dialog" aria-controls="productDetailModal">{% if product %}{{ product.name }}{% else %}Untitled product{% endif %}</h2>
+      <p class="product-description text-muted small mb-2" data-field="description">{% if product %}{{ product.description|default:"No description available." }}{% else %}No description available.{% endif %}</p>
       <div class="d-flex align-items-center gap-2 mb-3 catalog-rating{% if not product or not product.review_count %} is-empty{% endif %}" data-field="rating-wrap">
-        <span class="rating-stars" data-field="rating-stars" aria-hidden="true"{% if not product or not product.review_count %} hidden{% endif %}>★★★★★<span class="rating-stars-fill" data-field="stars-fill" style="width:{% if product and product.rating %}{% widthratio product.rating 5 100 %}{% else %}0{% endif %}%">★★★★★</span></span>
+        <span class="rating-stars" data-field="rating-stars" aria-hidden="true"{% if not product or not product.review_count %} hidden{% endif %}>?????<span class="rating-stars-fill" data-field="stars-fill" style="width:{% if product and product.rating %}{% widthratio product.rating 5 100 %}{% else %}0{% endif %}%">?????</span></span>
         <span class="caption" data-field="rating-text">{% if product and product.review_count %}{{ product.rating|floatformat:1 }} ({{ product.review_count }}){% else %}No reviews yet{% endif %}</span>
       </div>
       <div class="catalog-card-footer mt-auto">
@@ -48,7 +48,7 @@
         </div>
         <div class="catalog-actions-row d-flex align-items-center gap-2">
           <div class="input-group qty-stepper" role="group" aria-label="Quantity selector">
-            <button class="btn qty-btn" type="button" data-qty-action="decrement" data-field="qty-minus" aria-label="Decrease quantity" aria-disabled="true" disabled>−</button>
+            <button class="btn qty-btn" type="button" data-qty-action="decrement" data-field="qty-minus" aria-label="Decrease quantity" aria-disabled="true" disabled>-</button>
             <input class="form-control stepper-input" type="number" min="1" max="{% if product %}{{ product.stock|default:1 }}{% else %}1{% endif %}" step="1" inputmode="numeric" name="quantity" value="1" data-qty-input data-field="qty-input" aria-label="Quantity"{% if product and product.stock < 1 %} disabled{% endif %}>
             <button class="btn qty-btn" type="button" data-qty-action="increment" data-field="qty-plus" aria-label="Increase quantity" aria-disabled="{% if product and product.stock > 1 %}false{% else %}true{% endif %}"{% if not product or product.stock < 2 %} disabled{% endif %}>+</button>
           </div>
