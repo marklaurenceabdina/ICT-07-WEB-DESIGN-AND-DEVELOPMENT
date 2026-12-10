@@ -17,12 +17,14 @@
     <div class="app-card p-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 mb-0">Sales revenue</h2>
-        <select class="form-select form-select-sm w-auto" id="salesRange">
+        <select class="form-select form-select-sm w-auto" id="salesRange" aria-label="Sales range">
           <option value="daily">Daily</option>
           <option value="monthly">Monthly</option>
         </select>
       </div>
-      <canvas id="salesChart" height="120"></canvas>
+      <div class="vendor-chart-wrap">
+        <canvas id="salesChart" aria-label="Sales revenue chart" role="img"></canvas>
+      </div>
     </div>
   </div>
 

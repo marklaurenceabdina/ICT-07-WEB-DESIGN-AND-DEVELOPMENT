@@ -5,14 +5,16 @@
 }
 
 .notifications-toggle {
-  color: #ffffff;
+  color: #4f6782;
   text-decoration: none;
+  border-radius: 0.75rem;
 }
 
 .notifications-toggle:hover,
 .notifications-toggle:focus {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
+  color: #2f5f93;
+  background: #e9eef5;
+  box-shadow: inset 3px 3px 6px #d2dae4, inset -3px -3px 6px #ffffff;
 }
 
 .notification-badge {
@@ -23,33 +25,34 @@
 
 .notifications-offcanvas-body {
   padding-bottom: 1.5rem;
+  background: #e9eef5;
 }
 
 .notifications-list {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
 }
 
 .notification-item {
   min-width: 0;
   overflow-wrap: anywhere;
-  border: 1px solid var(--border-soft);
-  border-radius: 0.75rem;
-  background: var(--surface);
+  border: 0;
+  border-radius: 0.9rem;
+  background: #e9eef5;
+  box-shadow: 4px 4px 8px #d2dae4, -4px -4px 8px #ffffff;
 }
 
 .notification-item.is-unread {
-  border-color: var(--brand-primary);
-  background: #f1f6fb;
+  box-shadow: inset 3px 3px 6px #d2dae4, inset -3px -3px 6px #ffffff;
 }
 
 .notification-item-button {
   display: grid;
   gap: 0.2rem;
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.85rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   background: transparent;
   color: inherit;
   text-align: left;
@@ -57,23 +60,24 @@
 
 .notification-item-button:hover,
 .notification-item-button:focus-visible {
-  background: rgba(31, 78, 121, 0.06);
+  background: transparent;
 }
 
 .notification-title {
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.3;
+  color: #34485d;
 }
 
 .notification-message {
-  color: #495057;
+  color: #5b6b7c;
   font-size: 0.85rem;
   line-height: 1.4;
 }
 
 .notification-meta {
-  color: var(--brand-muted);
+  color: #6b7a8a;
   font-size: 0.75rem;
   line-height: 1.2;
 }

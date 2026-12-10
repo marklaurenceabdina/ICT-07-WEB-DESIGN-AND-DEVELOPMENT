@@ -36,6 +36,16 @@ function renderLowStock(items) {
 
 function renderRecentOrders(orders) {
   recentOrdersBody.replaceChildren();
+  if (!orders.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    cell.className = "text-muted small";
+    cell.textContent = "No recent orders yet.";
+    row.append(cell);
+    recentOrdersBody.append(row);
+    return;
+  }
   orders.forEach((order) => {
     const row = document.createElement("tr");
     row.append(
@@ -54,10 +64,12 @@ function renderChart(points) {
       {
         label: "Revenue",
         data: points.map((point) => point.value),
-        borderColor: "#0d6efd",
-        backgroundColor: "rgba(13, 110, 253, 0.2)",
+        borderColor: "#5f86b8",
+        backgroundColor: "rgba(95, 134, 184, 0.18)",
         fill: true,
         tension: 0.3,
+        pointRadius: 3,
+        pointHoverRadius: 4,
       },
     ],
   };
@@ -68,11 +80,19 @@ function renderChart(points) {
     return;
   }
 
+  if (typeof Chart === "undefined") {
+    window.showToast("Sales chart is unavailable.");
+    return;
+  }
+
   salesChart = new Chart(canvas, {
     type: "line",
     data,
     options: {
       responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      resizeDelay: 150,
       interaction: { intersect: false, mode: "index" },
       scales: { y: { beginAtZero: true } },
     },

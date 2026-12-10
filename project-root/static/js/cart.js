@@ -476,9 +476,13 @@ async function confirmRemove() {
   }
 }
 
-async function goToCheckout() {
+async function goToCheckout(event) {
   const ids = selectedIds();
-  if (!ids.length || !checkoutButton) return;
+  if (!ids.length || !checkoutButton) {
+    event?.preventDefault?.();
+    return;
+  }
+  if (event) event.preventDefault();
   checkoutButton.disabled = true;
   checkoutButton.setAttribute("aria-disabled", "true");
   try {
@@ -486,14 +490,16 @@ async function goToCheckout() {
       method: "POST",
       body: JSON.stringify({ selected_item_ids: ids }),
     });
-    writeStoredSelection(new Set(ids));
-    window.location.assign(checkoutButton.dataset.checkoutUrl || "/checkout/");
-  } catch (error) {
-    window.showToast?.(error.message || "Unable to start checkout");
-    checkoutButton.disabled = false;
-    checkoutButton.setAttribute("aria-disabled", "false");
-    updateSelectionUi();
+  } catch {
+    // Selection is also submitted by the form; continue to server-side fallback.
   }
+  writeStoredSelection(new Set(ids));
+  const form = document.getElementById("cartSelectionForm");
+  if (form) {
+    form.submit();
+    return;
+  }
+  window.location.assign(checkoutButton.dataset.checkoutUrl || "/checkout-start/");
 }
 
 function initializeSelection() {
@@ -574,6 +580,8 @@ document.querySelectorAll("[data-vendor-select]").forEach((checkbox) => {
   });
 });
 
-if (checkoutButton) checkoutButton.addEventListener("click", goToCheckout);
+const checkoutForm = document.getElementById("cartSelectionForm");
+if (checkoutForm) checkoutForm.addEventListener("submit", goToCheckout);
+if (checkoutButton && !checkoutForm) checkoutButton.addEventListener("click", goToCheckout);
 if (removeSelectedButton) removeSelectedButton.addEventListener("click", openRemoveSelectedModal);
 if (removeConfirm) removeConfirm.addEventListener("click", confirmRemove);

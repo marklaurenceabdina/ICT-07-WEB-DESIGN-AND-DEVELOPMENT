@@ -16,7 +16,7 @@ From `project-root/`, run:
 
 1. Create and activate a virtual environment:
    ```powershell
-   python -m venv .venv
+   py -3.13 -m venv .venv
    .\.venv\Scripts\Activate.ps1
    ```
 2. Install dependencies:
@@ -40,7 +40,7 @@ From `project-root/`, run:
 
 The development WSGI server is acceptable for the SSE demo. For deployment, use an ASGI server from `backend/`, for example `uvicorn config.asgi:application` or `daphne config.asgi:application`, because notification streams are long-lived.
 
-The project uses MySQL 8+ (or MySQL-compatible MariaDB 10.6+) through the pure-Python `PyMySQL` driver.
+The project uses Python 3.13+ and Django 6.1.x with MySQL 8+ (or MySQL-compatible MariaDB 10.6+) through the pure-Python `PyMySQL` driver.
 
 ## Demo accounts
 

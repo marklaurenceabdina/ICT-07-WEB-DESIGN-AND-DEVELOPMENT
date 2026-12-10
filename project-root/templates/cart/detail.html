@@ -29,6 +29,8 @@
   </div>
 
   <form id="cartCsrfForm" class="d-none">{% csrf_token %}</form>
+  <form id="cartSelectionForm" method="post" action="{% url 'checkout-start' %}">
+    {% csrf_token %}
   <div id="cartContent" class="row g-4 align-items-start{% if not cart.items %} d-none{% endif %}">
     <div class="col-lg-8">
       <div class="app-card p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -57,7 +59,7 @@
           {% for item in group.items %}
           <article class="cart-item{% if not item.selected %} is-unselected{% endif %}" data-cart-row="{{ item.id }}" data-item-id="{{ item.id }}" data-product-id="{{ item.product_id }}" data-vendor="{{ item.vendor }}" data-unavailable="{% if item.unavailable %}true{% else %}false{% endif %}" data-selectable="{% if item.selectable %}true{% else %}false{% endif %}">
             <div class="cart-select">
-              <input class="form-check-input cart-item-select" type="checkbox" data-item-select="{{ item.id }}" aria-label="Select {{ item.name }}"{% if item.selected %} checked{% endif %}{% if not item.selectable %} disabled{% endif %}>
+              <input class="form-check-input cart-item-select" type="checkbox" name="items" value="{{ item.id }}" data-item-select="{{ item.id }}" aria-label="Select {{ item.name }}"{% if item.selected %} checked{% endif %}{% if not item.selectable %} disabled{% endif %}>
             </div>
             <div class="cart-thumb">
               {% if item.image_url %}
@@ -134,16 +136,13 @@
           <span class="h4 mb-0 text-nowrap" id="cartSummaryTotal" data-currency="{{ cart.selected_total }}">{{ cart.selected_total }}</span>
         </div>
         <p class="small text-danger mb-3{% if cart.selected_count %} d-none{% endif %}" id="cartCheckoutHint">Select at least one item</p>
-        <button class="btn btn-primary w-100" type="button" id="cartCheckoutButton" data-checkout-url="{% url 'checkout' %}"{% if not cart.selected_count %} disabled aria-disabled="true"{% endif %}>
+        <button class="btn btn-primary w-100" type="submit" id="cartCheckoutButton" data-checkout-url="{% url 'checkout-start' %}"{% if not cart.selected_count %} disabled aria-disabled="true"{% endif %}>
           Check out ({{ cart.selected_count }}) · <span id="cartCheckoutTotal" data-currency="{{ cart.selected_total }}">{{ cart.selected_total }}</span>
         </button>
         <a class="btn btn-link w-100 mt-2" href="{% url 'catalog' %}">Continue shopping</a>
       </aside>
     </div>
-  </div>
-</div>
-
-<div class="modal fade" id="cartRemoveModal" tabindex="-1" aria-labelledby="cartRemoveModalLabel" aria-hidden="true">
+  </div>`r`n  </form>`r`n</div>`r`n`r`n<div class="modal fade" id="cartRemoveModal" tabindex="-1" aria-labelledby="cartRemoveModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">

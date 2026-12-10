@@ -24,6 +24,7 @@ from app.controllers import (
     VendorSalesPDFAPIView,
 )
 from app.views import (
+    checkout_start,
     CheckoutView,
     MarketplaceLoginView,
     SignupView,
@@ -71,6 +72,7 @@ urlpatterns = [
         CartItemDetailAPIView.as_view(),
         name="api-cart-item-detail",
     ),
+    path("checkout/start/", checkout_start, name="checkout-start"),
     path("checkout/", CheckoutView.as_view(), name="checkout"),
     path("orders/", order_list, name="order-list"),
     path("orders/<int:pk>/", order_detail, name="order-detail"),

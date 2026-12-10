@@ -1,13 +1,17 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views import View
+from django.views.decorators.http import require_POST
 
 from app.forms import CheckoutForm
 from app.services import (
+    CART_SELECTION_KEY,
     CheckoutError,
     create_checkout_order,
     get_cart_for_request,
     get_selected_cart_item_ids,
+    parse_cart_item_ids,
     serialize_cart,
     set_selected_cart_item_ids,
 )
@@ -42,27 +46,51 @@ def parse_posted_selection(raw_selected, valid_ids):
     return set(selected_ids)
 
 
+@login_required
+@require_POST
+def checkout_start(request):
+    cart = get_cart_for_request(request)
+    raw_ids = request.POST.getlist("items") or request.POST.getlist("selected_item_ids")
+    ids = [int(i) for i in parse_cart_item_ids(raw_ids)]
+    valid_ids = set(
+        cart.items.filter(id__in=ids).values_list("id", flat=True)
+    )
+    selected = [item_id for item_id in ids if item_id in valid_ids]
+    request.session["checkout_items"] = selected
+    request.session[CART_SELECTION_KEY] = selected
+    if not selected:
+        messages.info(request, "Select at least one item to check out.")
+        return redirect("cart-detail")
+    return redirect("checkout")
+
+
 class CheckoutView(View):
     template_name = "cart/checkout.html"
 
     def get(self, request):
         cart = get_cart_for_request(request)
-        cart_data = serialize_cart(cart, get_selected_cart_item_ids(request, cart))
+        selected_ids = get_selected_cart_item_ids(request, cart)
+        cart_data = serialize_cart(cart, selected_ids)
+        selected_ids = set(cart_data["selected_item_ids"])
+        checkout_items = [item for item in cart_data["items"] if item["id"] in selected_ids]
+        if not checkout_items:
+            messages.info(request, "Select at least one item to check out.")
+            return redirect("cart-detail")
+
         form = CheckoutForm(
             initial={
                 "full_name": request.user.get_full_name() or request.user.username,
                 "email": request.user.email,
             }
         )
-        selected_ids = set(cart_data["selected_item_ids"])
         return render(
             request,
             self.template_name,
             {
                 "form": form,
                 "cart": cart_data,
-                "checkout_items": [item for item in cart_data["items"] if item["id"] in selected_ids],
-                "selected_count": cart_data["selected_count"],
+                "checkout_items": checkout_items,
+                "selected_count": len(checkout_items),
                 "selected_total": cart_data["selected_total"],
                 "stock_issues": [],
             },
@@ -96,9 +124,13 @@ class CheckoutView(View):
 
         if posted is None:
             selected_ids = get_selected_cart_item_ids(request, cart)
+            if not selected_ids:
+                selected_ids = set(parse_cart_item_ids(request.session.get("checkout_items", [])))
         else:
             selected_ids = posted
             set_selected_cart_item_ids(request, selected_ids)
+
+        request.session["checkout_items"] = sorted(selected_ids)
 
         cart_data = serialize_cart(cart, selected_ids)
         checkout_items = [item for item in cart_data["items"] if item["id"] in selected_ids]
@@ -110,9 +142,11 @@ class CheckoutView(View):
         elif not selected_ids:
             form.add_error(None, "Select at least one item")
             messages.error(request, "Select at least one item to continue to checkout.")
+            return redirect("cart-detail")
         elif not checkout_items:
             form.add_error(None, "One or more selected items are invalid")
             messages.error(request, "One or more selected items are invalid.")
+            return redirect("cart-detail")
         elif form.is_valid():
             try:
                 order = create_checkout_order(
@@ -124,6 +158,8 @@ class CheckoutView(View):
                 )
                 remaining = cart_data["count"] - sum(item["quantity"] for item in checkout_items)
                 request.session["cart_count"] = remaining
+                request.session.pop("checkout_items", None)
+                set_selected_cart_item_ids(request, [])
                 return redirect("order-detail", pk=order.id)
             except CheckoutError as exc:
                 form.add_error(None, str(exc))
@@ -137,9 +173,12 @@ class CheckoutView(View):
                     return redirect("cart-detail")
 
         form.mark_invalid_fields()
-        cart_data = serialize_cart(cart, get_selected_cart_item_ids(request, cart))
+        cart_data = serialize_cart(cart, selected_ids)
         selected_ids = set(cart_data["selected_item_ids"])
         checkout_items = [item for item in cart_data["items"] if item["id"] in selected_ids]
+        if not checkout_items:
+            messages.info(request, "Select at least one item to check out.")
+            return redirect("cart-detail")
         return render(
             request,
             self.template_name,

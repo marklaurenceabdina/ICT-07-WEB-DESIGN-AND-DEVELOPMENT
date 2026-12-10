@@ -161,6 +161,13 @@ class Payment(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.01"))],
     )
+    refunded_amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        db_default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
     status = models.CharField(
         max_length=20,
         choices=PaymentStatus.choices,

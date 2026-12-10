@@ -47,14 +47,14 @@
           <label class="form-label small" for="catalogMinPrice">Min price</label>
           <div class="input-group">
             <span class="input-group-text">$</span>
-            <input class="form-control" id="catalogMinPrice" name="min_price" type="number" min="0" step="0.01" inputmode="decimal">
+            <input class="form-control" id="catalogMinPrice" name="min_price" type="number" min="0" step="0.01" inputmode="decimal" aria-describedby="priceError">
           </div>
         </div>
         <div class="col-12 col-md-6 col-lg-2">
           <label class="form-label small" for="catalogMaxPrice">Max price</label>
           <div class="input-group">
             <span class="input-group-text">$</span>
-            <input class="form-control" id="catalogMaxPrice" name="max_price" type="number" min="0" step="0.01" inputmode="decimal">
+            <input class="form-control" id="catalogMaxPrice" name="max_price" type="number" min="0" step="0.01" inputmode="decimal" aria-describedby="priceError">
           </div>
         </div>
         <div class="col-12 col-md-6 col-lg-1">
@@ -92,7 +92,7 @@
   <div id="catalogStatus" class="caption text-md-end ms-auto" aria-live="polite">Showing {{ initial_products|length }} of {{ initial_total }} products</div>
 </div>
 
-<div id="productGrid" class="catalog-grid row g-3">
+<div id="productGrid" class="catalog-grid row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
   {% for product in initial_products %}
     {% include "includes/catalog_product_card.html" with product=product %}
   {% endfor %}
@@ -207,7 +207,7 @@
 
 <template id="skeletonCardTemplate">
   <div class="col product-column h-100">
-    <div class="skeleton-card h-100" aria-hidden="true"></div>
+    <div class="skeleton-card w-100 h-100" aria-hidden="true"></div>
   </div>
 </template>
 {% endblock %}

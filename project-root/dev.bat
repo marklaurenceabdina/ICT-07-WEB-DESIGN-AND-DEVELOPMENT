@@ -3,22 +3,35 @@ setlocal
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\python.exe" (
-  python -m venv .venv
+  echo [dev] Creating virtual environment...
+  py -3.13 -m venv .venv 2>nul
+  if errorlevel 1 python -m venv .venv
 )
 
 set "PY=%CD%\.venv\Scripts\python.exe"
 
 if not exist ".env" (
+  echo [dev] Creating .env from .env.example...
   copy /Y ".env.example" ".env" >nul
 )
 
-"%PY%" -c "import django, rest_framework, environ, pymysql, reportlab" >nul 2>nul
+echo [dev] Checking dependencies...
+"%PY%" -m pip install -q -r requirements.txt
 if errorlevel 1 (
-  "%PY%" -m pip install -r requirements.txt
+  echo [dev] Dependency install failed.
+  exit /b 1
 )
 
-cd backend
-"%PY%" manage.py migrate
+cd /d "%~dp0backend"
+
+echo [dev] Applying migrations...
+"%PY%" manage.py migrate --noinput
+if errorlevel 1 exit /b 1
+
+echo [dev] Seeding demo data...
 "%PY%" manage.py seed_demo
+if errorlevel 1 exit /b 1
+
+echo [dev] Starting server at http://127.0.0.1:8000
 "%PY%" manage.py runserver 127.0.0.1:8000
 endlocal

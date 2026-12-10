@@ -1,56 +1,134 @@
 :root {
-  --brand-primary: #1f4e79;
-  --brand-accent: #2f9e44;
-  --brand-muted: #6c757d;
-  --surface: #ffffff;
-  --surface-alt: #f5f7fa;
-  --border-soft: #dce3ea;
-  --shadow-soft: 0 0.5rem 1.5rem rgba(31, 78, 121, 0.12);
+  --brand-primary: #3b6ea8;
+  --brand-accent: #5f86b8;
+  --brand-muted: #6b7a8a;
+  --surface: #e9eef5;
+  --surface-alt: #e9eef5;
+  --border-soft: #d7dee8;
+  --shadow-soft: 8px 8px 16px #cfd7e2, -8px -8px 16px #ffffff;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
   min-height: 100vh;
   background: var(--surface-alt);
-  color: #212529;
+  color: #314152;
 }
 
 .app-navbar {
-  background: var(--brand-primary);
+  background: var(--surface);
   box-shadow: var(--shadow-soft);
 }
 
 .app-footer {
-  border-top: 1px solid var(--border-soft);
+  border-top: 0;
   background: var(--surface);
 }
 
 .app-card {
-  border: 1px solid var(--border-soft);
+  border: 0;
   border-radius: 1rem;
   box-shadow: var(--shadow-soft);
+  background: var(--surface);
 }
 
 .app-hero {
-  background: linear-gradient(135deg, var(--brand-primary), #163a5a);
-  color: #ffffff;
+  background: var(--surface);
+  color: #2f5f93;
   border-radius: 1.25rem;
+  box-shadow: var(--shadow-soft);
 }
 
 .price-text {
-  color: var(--brand-primary);
+  color: #2f5f93;
   font-weight: 700;
 }
 
 .stock-low {
-  color: #b42318;
+  color: #a86a12;
   font-weight: 700;
 }
 
 .stock-ok {
-  color: var(--brand-accent);
+  color: #4f9a6a;
   font-weight: 700;
 }
 
 .table-responsive {
   min-height: 8rem;
+}
+
+.vendor-chart-wrap {
+  position: relative;
+  height: 320px;
+  max-height: 45vh;
+}
+
+.vendor-chart-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 767.98px) {
+  .vendor-chart-wrap {
+    height: 240px;
+  }
+}
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input-wrap .form-control {
+  padding-right: 3rem;
+}
+
+.password-input-wrap .password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.65rem;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #5f7390;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.password-input-wrap .password-toggle-btn:hover,
+.password-input-wrap .password-toggle-btn:focus-visible {
+  color: #2f5f93;
+  background: rgba(95, 134, 184, 0.1);
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+
+.password-input-wrap .password-toggle-btn:focus-visible {
+  outline: 2px solid #7aa2d6;
+  outline-offset: 2px;
+}
+
+.password-input-wrap .password-toggle-btn svg {
+  display: block;
+}
+.password-input-wrap input::-ms-reveal,
+.password-input-wrap input::-ms-clear {
+  display: none;
+}
+
+.password-input-wrap input::-webkit-credentials-auto-fill-button {
+  margin-right: 2rem;
 }

@@ -10,9 +10,22 @@ document.querySelectorAll("[data-password-toggle]").forEach((button) => {
   button.addEventListener("click", () => {
     const showing = input.type === "password";
     input.type = showing ? "text" : "password";
-    button.textContent = showing ? "Hide" : "Show";
+    const label = showing ? "Hide password" : "Show password";
+    const eye = button.querySelector("[data-eye-icon]");
+    const eyeOff = button.querySelector("[data-eye-off-icon]");
+    const srLabel = button.querySelector("[data-password-toggle-label]");
+    if (eye) {
+      eye.classList.toggle("d-none", showing);
+    }
+    if (eyeOff) {
+      eyeOff.classList.toggle("d-none", !showing);
+    }
+    if (srLabel) {
+      srLabel.textContent = label;
+    }
     button.setAttribute("aria-pressed", String(showing));
-    button.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+    button.setAttribute("aria-label", label);
+    button.setAttribute("title", label);
     input.focus();
   });
 });

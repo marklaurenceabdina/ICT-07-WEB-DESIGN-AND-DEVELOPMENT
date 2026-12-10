@@ -467,6 +467,11 @@ function validatePrices(params) {
   const max = Number(params.get("max_price"));
   const invalid =
     params.has("min_price") && params.has("max_price") && Number.isFinite(min) && Number.isFinite(max) && min > max;
+  const maxInput = filterForm?.elements?.max_price;
+  if (maxInput) {
+    maxInput.classList.toggle("is-invalid", invalid);
+    maxInput.setAttribute("aria-invalid", String(invalid));
+  }
   priceError.classList.toggle("d-none", !invalid);
   return !invalid;
 }
