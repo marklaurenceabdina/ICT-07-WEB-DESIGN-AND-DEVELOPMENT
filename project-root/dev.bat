@@ -13,6 +13,7 @@ set "PY=%CD%\.venv\Scripts\python.exe"
 if not exist ".env" (
   echo [dev] Creating .env from .env.example...
   copy /Y ".env.example" ".env" >nul
+  powershell -NoProfile -Command "$p='.env'; $c=Get-Content -Raw $p; if($c -match 'mysql://USER:PASSWORD@'){ $c=$c -replace 'mysql://USER:PASSWORD@','mysql://root:@'; Set-Content -NoNewline -Path $p -Value $c; Write-Host '[dev] Set default local MySQL credentials (root, empty password). Update .env if yours differ.' }"
 )
 
 echo [dev] Checking dependencies...

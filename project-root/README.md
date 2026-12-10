@@ -138,11 +138,13 @@ Run `uvicorn config.asgi:application` or `daphne config.asgi:application` from `
 
 ## MySQL setup
 
-Create a MySQL database, then set `DATABASE_URL` in `.env`:
+Create a MySQL database, then set `DATABASE_URL` in `.env`. The default `.env.example` / fresh `dev.bat` setup uses local XAMPP/MariaDB root with an empty password:
 
 ```text
-DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/ict07_marketplace
+DATABASE_URL=mysql://root:@127.0.0.1:3306/ict07_marketplace
 ```
+
+If your MySQL user/password differ, edit `.env` accordingly (for example `mysql://USER:PASSWORD@127.0.0.1:3306/ict07_marketplace`).
 
 Example local command:
 
