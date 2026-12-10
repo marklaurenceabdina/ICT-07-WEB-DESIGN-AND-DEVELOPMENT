@@ -9,9 +9,9 @@
   <a class="btn btn-primary btn-sm" href="{% url 'vendor-product-new' %}">New product</a>
 </div>
 
-<div class="app-card p-3">
-  <div class="table-responsive">
-    <table class="table align-middle">
+<div class="app-card p-3 vendor-products-card">
+  <div class="table-responsive vendor-products-table-wrap">
+    <table class="table align-middle vendor-products-table">
       <thead>
         <tr>
           <th>Product</th>
@@ -24,13 +24,21 @@
       </thead>
       <tbody>
         {% for product in products %}
-          <tr data-product-row="{{ product.id }}">
-            <td>{{ product.name }}</td>
-            <td>{{ product.category.name }}</td>
-            <td>
+          <tr class="vendor-product-row" data-product-row="{{ product.id }}">
+            <td class="vendor-product-cell vendor-product-name" data-label="Product">
+              <div class="vendor-product-heading">
+                <span class="vendor-product-title">{{ product.name }}</span>
+                <span class="vendor-product-category-pill">{{ product.category.name }}</span>
+              </div>
+            </td>
+            <td class="vendor-product-cell vendor-product-category" data-label="Category">
+              <span class="text-muted">{{ product.category.name }}</span>
+            </td>
+            <td class="vendor-product-cell vendor-product-field" data-label="Price">
+              <label class="vendor-product-label" for="product-price-{{ product.id }}">Price</label>
               <input
-                class="form-control form-control-sm"
-                style="max-width: 7rem"
+                id="product-price-{{ product.id }}"
+                class="form-control form-control-sm vendor-product-input"
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -38,28 +46,30 @@
                 data-product-price="{{ product.id }}"
               >
             </td>
-            <td>
+            <td class="vendor-product-cell vendor-product-field" data-label="Stock">
+              <label class="vendor-product-label" for="product-stock-{{ product.inventory.id }}">Stock</label>
               <input
-                class="form-control form-control-sm"
-                style="max-width: 5rem"
+                id="product-stock-{{ product.inventory.id }}"
+                class="form-control form-control-sm vendor-product-input"
                 type="number"
                 min="0"
                 value="{{ product.inventory.quantity_on_hand }}"
                 data-inventory-stock="{{ product.inventory.id }}"
               >
             </td>
-            <td>
+            <td class="vendor-product-cell vendor-product-field" data-label="Reorder level">
+              <label class="vendor-product-label" for="product-reorder-{{ product.inventory.id }}">Reorder level</label>
               <input
-                class="form-control form-control-sm"
-                style="max-width: 5rem"
+                id="product-reorder-{{ product.inventory.id }}"
+                class="form-control form-control-sm vendor-product-input"
                 type="number"
                 min="0"
                 value="{{ product.inventory.reorder_level }}"
                 data-inventory-reorder="{{ product.inventory.id }}"
               >
             </td>
-            <td class="text-end">
-              <button class="btn btn-sm btn-outline-primary" type="button" data-save-product="{{ product.id }}">
+            <td class="vendor-product-cell vendor-product-action" data-label="Action">
+              <button class="btn btn-sm btn-primary vendor-product-save" type="button" data-save-product="{{ product.id }}">
                 Save
               </button>
             </td>

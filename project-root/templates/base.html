@@ -110,24 +110,24 @@
 
     <footer class="app-footer mt-auto">
       <div class="container">
-        <div class="row gy-4">
-          <div class="col-12 col-md-4">
-            <h2>ICT07 Marketplace</h2>
-            <p class="mb-0 small text-white-50">A multi-vendor B2B commerce and inventory platform.</p>
+        <div class="row gy-4 app-footer-row">
+          <div class="col-12 col-md-4 app-footer-brand">
+            <h2 class="app-footer-title">ICT07 Marketplace</h2>
+            <p class="mb-0 small text-muted">A multi-vendor B2B commerce and inventory platform.</p>
           </div>
-          <div class="col-12 col-md-4">
-            <h2>Links</h2>
-            <ul class="list-unstyled small mb-0">
+          <div class="col-6 col-md-4">
+            <h2 class="app-footer-heading">Links</h2>
+            <ul class="list-unstyled small mb-0 app-footer-links">
               <li><a href="{% url 'catalog' %}">Catalog</a></li>
               <li><a href="{% url 'cart-detail' %}">Cart</a></li>
               <li><a href="{% url 'order-list' %}">Orders</a></li>
             </ul>
           </div>
-          <div class="col-12 col-md-4">
-            <h2>Contact</h2>
-            <ul class="list-unstyled small mb-0">
-              <li>ICT 07 Web Design and Development</li>
-              <li><a href="mailto:marketplace@example.com">marketplace@example.com</a></li>
+          <div class="col-6 col-md-4">
+            <h2 class="app-footer-heading">Contact</h2>
+            <ul class="list-unstyled small mb-0 app-footer-contact">
+              <li class="text-muted">ICT 07 Web Design and Development</li>
+              <li><a class="app-footer-email" href="mailto:marketplace@example.com">marketplace@example.com</a></li>
             </ul>
           </div>
         </div>
